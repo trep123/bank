@@ -1,6 +1,6 @@
 import * as auth from './auth.js?v=20261116a';
 import * as store from './store.js?v=20261116a';
-import { listBanks, getBank, isCorrect, typeCount, letter, openDb, query } from './bank.js?v=20261116a';
+import { listBanks, getBank, isCorrect, typeCount, letter } from './bank.js?v=20261116a';
 import { startParticles } from './login-fx.js?v=20261226a';
 import {
   $, $$, esc, rich, shuffle, fmtTime, fmtDuration, fmtDate, uid, toast, confirmDialog, icon, TYPE_LABEL,
@@ -170,12 +170,7 @@ async function viewLogin() {
               <button class="submit" type="submit"><span class="submit-text">登 录</span>${SVG_ARROW}</button>
               <p id="status" class="status" role="status" aria-live="polite"></p>
             </form>
-            <div class="zx-stats" aria-label="题库概况">
-              <div><b data-stat="banks">—</b><span>题库</span></div>
-              <div><b data-stat="questions">—</b><span>题目</span></div>
-              <div><b data-stat="analysis">—</b><span>含解析</span></div>
-            </div>
-            <div class="card-footer"><span>从一道题，到更广阔的世界。</span><button type="button" class="text-button" id="help">登录帮助</button></div>
+<div class="card-footer"><span>从一道题，到更广阔的世界。</span><button type="button" class="text-button" id="help">登录帮助</button></div>
           </section>
         </div>
         <aside class="right-poem" aria-label="积累与成长">
@@ -183,13 +178,8 @@ async function viewLogin() {
           <div class="annotation">苏轼 · 稼说送张琥</div>
         </aside>
       </main>
-      <section class="zx-banks" aria-label="题库一览">
-        <div class="eyebrow">LIBRARY / 题库一览</div>
-        <ul class="zx-bank-list"></ul>
-      </section>
       <footer class="bottom">
         <span>© ZHIXU · 知序题库</span>
-        <span class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 3 13 10-7 1-3 7z"/></svg> MOVE TO EXPLORE / 移动鼠标感知粒子</span>
         <div class="bottom-controls"><button type="button" class="motion" id="shape" aria-label="切换粒子形状">方形粒子</button><button type="button" class="motion" id="motion" aria-pressed="false">暂停动效</button></div>
       </footer>
     </div>
@@ -238,21 +228,6 @@ async function viewLogin() {
       if (t) t.textContent = '登 录';
     }
   });
-
-  // 题库概况（公开信息：题库名与题量）
-  try {
-    const db = await openDb();
-    const banks = query(db, "SELECT b.id, b.title, b.color, COUNT(q.qid) AS n, SUM(q.analysis <> '') AS a FROM banks b LEFT JOIN questions q ON q.bank_id = b.id GROUP BY b.id ORDER BY b.sort, b.id");
-    if (!document.body.contains(form)) return;
-    const total = banks.reduce((s, b) => s + b.n, 0);
-    const withA = banks.reduce((s, b) => s + (b.a || 0), 0);
-    $('[data-stat=banks]').textContent = banks.length;
-    $('[data-stat=questions]').textContent = total.toLocaleString();
-    $('[data-stat=analysis]').textContent = total ? `${Math.round(withA / total * 100)}%` : '—';
-    $('.zx-bank-list').innerHTML = banks.map((b) => `<li><i style="background:${esc(b.color)}"></i><span>${esc(b.title)}</span><em>${b.n} 题</em></li>`).join('');
-  } catch {
-    $('.zx-banks')?.remove();
-  }
 }
 
 /* =========================================================
