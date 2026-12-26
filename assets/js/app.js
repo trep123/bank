@@ -78,7 +78,7 @@ function shell(content, { wide = false } = {}) {
   <header class="topbar">
     <div class="topbar-inner ${wide ? 'wide' : ''}">
       <a class="brand" href="#/">
-        <span class="brand-logo">${icon('check')}</span><span class="brand-name">题库</span>
+        <span class="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 5h7l2 2 2-2h7v13h-7l-2 2-2-2H3zM12 7v13M6 9h3M6 12h3M15 9h3M15 12h3"/></svg></span><span class="brand-text"><strong>知序</strong><small>ZHIXU / QUESTION BANK</small></span>
       </a>
       <nav class="topnav">
         <a href="#/" class="${location.hash === '#/' || !location.hash ? 'active' : ''}">${icon('book')}<span>题库</span></a>
@@ -96,7 +96,8 @@ function shell(content, { wide = false } = {}) {
       </div>
     </div>
   </header>
-  <main class="container ${wide ? 'wide' : ''}">${content}</main>`;
+  <main class="container ${wide ? 'wide' : ''}">${content}</main>
+  <footer class="zx-foot ${wide ? 'wide' : ''}"><span>© ZHIXU · 知序题库</span><span>KNOWLEDGE INTO ACTION</span></footer>`;
 }
 
 function bindShell() {
@@ -273,6 +274,7 @@ async function viewHome() {
     return `
     <article class="bank-card ${openSet.has(b.id) || (draft && draft.bankId === b.id) ? 'open' : ''}" style="--accent:${esc(color)}" data-bank="${esc(b.id)}">
       <button class="bank-head" data-toggle-bank aria-expanded="${openSet.has(b.id) ? 'true' : 'false'}">
+        <span class="bank-no">${String(i + 1).padStart(2, '0')}</span>
         <span class="bank-icon ${(b.icon || '').length > 2 ? 'sm' : ''}">${esc(b.icon || b.title.slice(0, 1))}</span>
         <span class="bank-title"><h3>${esc(b.title)}</h3></span>
         ${draft && draft.bankId === b.id ? '<span class="bank-dot" title="有未完成的考试"></span>' : ''}
@@ -312,17 +314,19 @@ async function viewHome() {
   $('main').innerHTML = `
     <section class="hello">
       <div>
+        <div class="zx-eyebrow">LEARNING SPACE / 学习空间</div>
         <h1>${greet}，${esc(u.name)}</h1>
-        <p class="muted">${totalDone ? '保持节奏，每天进步一点点。' : '从一个题库开始你的第一次练习吧。'}</p>
+        <p>${totalDone ? '以题为径，以思为灯。保持节奏，每天进步一点点。' : '从一个题库开始你的第一次练习吧。'}</p>
       </div>
+      <div class="hello-poem"><div>厚积而薄发，博观而约取。</div><cite>— 苏轼 · 稼说送张琥</cite></div>
     </section>
     <section class="stats">
-      <div class="stat"><div class="stat-ico c1">${icon('edit')}</div><div><span>累计练习</span><b>${totalDone}</b></div></div>
-      <div class="stat"><div class="stat-ico c2">${icon('target')}</div><div><span>正确率</span><b>${acc}<small>%</small></b></div></div>
-      <div class="stat"><div class="stat-ico c3">${icon('alert')}</div><div><span>待攻克错题</span><b>${totalWrong}</b></div></div>
-      <div class="stat"><div class="stat-ico c4">${icon('trophy')}</div><div><span>考试最高分</span><b>${best ?? '—'}</b></div></div>
+      <div class="stat"><div class="stat-ico c1">${icon('edit')}</div><div><span class="stat-no">01</span><span>累计练习</span><b>${totalDone}</b></div></div>
+      <div class="stat"><div class="stat-ico c2">${icon('target')}</div><div><span class="stat-no">02</span><span>正确率</span><b>${acc}<small>%</small></b></div></div>
+      <div class="stat"><div class="stat-ico c3">${icon('alert')}</div><div><span class="stat-no">03</span><span>待攻克错题</span><b>${totalWrong}</b></div></div>
+      <div class="stat"><div class="stat-ico c4">${icon('trophy')}</div><div><span class="stat-no">04</span><span>考试最高分</span><b>${best ?? '—'}</b></div></div>
     </section>
-    <div class="section-head"><h2>我的题库</h2><span class="muted">${banks.filter(Boolean).length} 个题库</span></div>
+    <div class="section-head"><div><div class="zx-eyebrow">LIBRARY / 题库</div><h2>我的题库</h2></div><span class="muted">${String(banks.filter(Boolean).length).padStart(2, '0')} BANKS</span></div>
     <section class="bank-grid">${cards || '<p class="muted">暂无题库，请用 tools/bankdb.py 导入到 data/bank.db。</p>'}</section>`;
 
   $$('[data-export]').forEach((el) => el.addEventListener('click', (e) => {
@@ -424,7 +428,7 @@ function renderQuestion(q, { index, total, sel = '', revealed = false, fav = fal
   }
 
   return `
-    <article class="q-card" data-qid="${esc(q.id)}">
+    <article class="q-card zx-frame" data-qid="${esc(q.id)}">
       <div class="q-meta">
         <span class="badge badge-${q.type}">${TYPE_LABEL[q.type] || '题目'}</span>
         <span class="q-no"><b>${index + 1}</b><span>/ ${total}</span></span>
@@ -474,7 +478,7 @@ function renderRecite(q, { index, total, fav, hidden, mastered }) {
         ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div>${rich(q.analysis)}</div></div>` : ''}
       </div>`;
   return `
-    <article class="q-card recite-card ${mastered ? 'is-mastered' : ''}" data-qid="${esc(q.id)}">
+    <article class="q-card zx-frame recite-card ${mastered ? 'is-mastered' : ''}" data-qid="${esc(q.id)}">
       <div class="q-meta">
         <span class="badge badge-${q.type}">${TYPE_LABEL[q.type] || '题目'}</span>
         <span class="q-no"><b>${index + 1}</b><span>/ ${total}</span></span>
