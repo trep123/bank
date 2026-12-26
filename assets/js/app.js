@@ -1,6 +1,7 @@
 import * as auth from './auth.js?v=20261116a';
 import * as store from './store.js?v=20261116a';
-import { listBanks, getBank, isCorrect, typeCount, letter } from './bank.js?v=20261116a';
+import { listBanks, getBank, isCorrect, typeCount, letter, openDb, query } from './bank.js?v=20261116a';
+import { startParticles } from './login-fx.js?v=20261226a';
 import {
   $, $$, esc, rich, shuffle, fmtTime, fmtDuration, fmtDate, uid, toast, confirmDialog, icon, TYPE_LABEL,
 } from './utils.js?v=20261116a';
@@ -118,74 +119,140 @@ function bindShell() {
  * 登录
  * ======================================================= */
 async function viewLogin() {
+  const SVG_USER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/></svg>';
+  const SVG_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';
+  const SVG_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="M4 4l16 16" style="display:none"/></svg>';
+  const SVG_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>';
+  const SVG_BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 5h7l2 2 2-2h7v13h-7l-2 2-2-2H3zM12 7v13M6 9h3M6 12h3M15 9h3M15 12h3"/></svg>';
+  const REMEMBER_KEY = 'qb:last-user';
+  let lastUser = '';
+  try { lastUser = localStorage.getItem(REMEMBER_KEY) || ''; } catch {}
+  document.body.classList.add('zx-body');
+  onCleanup(() => document.body.classList.remove('zx-body'));
+
   app.innerHTML = `
-  <div class="login-page">
-    <button class="icon-btn login-theme" data-theme-toggle title="切换主题">${themeIcon()}</button>
-    <section class="login-hero">
-      <div class="login-hero-inner">
-        <div class="brand brand-lg"><span class="brand-logo">${icon('check')}</span><span class="brand-name">题库</span></div>
-        <h1>青灯照卷，<br>一题一程。</h1>
-        <p class="lead">书山有路，不问归期；一灯一卷，自有星河。</p>
-        <ul class="feature-list">
-          <li>${icon('bolt')}<div><strong>即时反馈</strong><span>作答后立即显示对错与解析</span></div></li>
-          <li>${icon('clock')}<div><strong>模拟考试</strong><span>限时组卷，自动判分，可中断续考</span></div></li>
-          <li>${icon('target')}<div><strong>错题本</strong><span>答错自动收录，答对自动移出</span></div></li>
-          <li>${icon('book')}<div><strong>背题模式</strong><span>直接看答案与解析，可遮挡自测、标记掌握</span></div></li>
-        </ul>
-      </div>
-    </section>
-    <section class="login-panel">
-      <form class="login-card" novalidate>
-        <h2>长风破浪，正当时</h2>
-        <p class="muted">执管理员所授之名，入此书斋</p>
-        <label class="field">
-          <span class="field-label">用户名</span>
-          <div class="input-wrap">${icon('user')}<input name="username" autocomplete="username" placeholder="请输入用户名" autofocus /></div>
-        </label>
-        <label class="field">
-          <span class="field-label">密码</span>
-          <div class="input-wrap">${icon('lock')}<input name="password" type="password" autocomplete="current-password" placeholder="请输入密码" />
-            <button type="button" class="pw-toggle" title="显示密码">${icon('eye')}</button></div>
-        </label>
-        <div class="login-row">
-          <label class="check"><input type="checkbox" name="remember" /><span>7 天内自动登录</span></label>
+  <div class="zx-login">
+    <div class="ambient" aria-hidden="true"></div><canvas id="particles" aria-hidden="true"></canvas>
+    <div class="shell">
+      <header class="top">
+        <div class="brand"><div class="brand-mark" aria-hidden="true">${SVG_BOOK}</div><div><strong>知序</strong><small>ZHIXU / QUESTION BANK</small></div></div>
+        <div class="top-note"><i></i> LEARNING SPACE / 01</div>
+      </header>
+      <main class="stage">
+        <aside class="poetry" aria-label="题记">
+          <div class="eyebrow">THE ART OF LEARNING</div>
+          <h2>纸上得来终觉浅，<br>绝知此事要躬行。</h2>
+          <cite>— 陆游 ·《冬夜读书示子聿》</cite>
+          <p>以题为径，以思为灯。<br>让每一次练习，都成为认知的进阶。</p>
+          <ol class="zx-features">
+            <li><b>01</b><div><strong>顺序 · 随机练习</strong><span>作答即判，即时呈现答案与解析</span></div></li>
+            <li><b>02</b><div><strong>模拟考试</strong><span>自定义题量与时长，倒计时自动交卷</span></div></li>
+            <li><b>03</b><div><strong>错题本 · 收藏</strong><span>答错自动收录，答对自动移出</span></div></li>
+            <li><b>04</b><div><strong>背题模式</strong><span>遮挡自测，标记掌握，按题型专项</span></div></li>
+          </ol>
+          <div class="num">01 / KNOWLEDGE INTO ACTION</div>
+        </aside>
+        <div class="card-wrap">
+          <section class="card" aria-labelledby="login-title">
+            <div class="card-label"><span>ACCOUNT / 账户入口</span><span>01 — ACCESS</span></div>
+            <h1 id="login-title">欢迎回来</h1>
+            <p class="intro">登录知序，继续你的学习进程。</p>
+            <form id="login-form" novalidate>
+              <div class="field"><label for="account">账号</label>
+                <div class="control">${SVG_USER}<input id="account" name="username" autocomplete="username" placeholder="请输入账号" value="${esc(lastUser)}" required></div></div>
+              <div class="field"><label for="password">密码</label>
+                <div class="control">${SVG_LOCK}<input id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required>
+                  <button class="icon-button" id="toggle-password" type="button" aria-label="显示密码" aria-pressed="false">${SVG_EYE}</button></div></div>
+              <div class="options">
+                <label class="remember"><input type="checkbox" id="remember" name="remember">7 天内自动登录</label>
+                <button type="button" class="text-button" id="forgot">忘记密码？</button>
+              </div>
+              <button class="submit" type="submit"><span class="submit-text">登 录</span>${SVG_ARROW}</button>
+              <p id="status" class="status" role="status" aria-live="polite"></p>
+            </form>
+            <div class="zx-stats" aria-label="题库概况">
+              <div><b data-stat="banks">—</b><span>题库</span></div>
+              <div><b data-stat="questions">—</b><span>题目</span></div>
+              <div><b data-stat="analysis">—</b><span>含解析</span></div>
+            </div>
+            <div class="card-footer"><span>从一道题，到更广阔的世界。</span><button type="button" class="text-button" id="help">登录帮助</button></div>
+          </section>
         </div>
-        <div class="form-error" role="alert"></div>
-        <button class="btn btn-primary btn-block btn-lg" type="submit"><span class="btn-text">登 录</span></button>
-        <p class="login-tip">${icon('lock')} 密码经 PBKDF2-SHA256 加盐哈希校验，不以明文保存</p>
-      </form>
-    </section>
+        <aside class="right-poem" aria-label="积累与成长">
+          <div class="vertical"><span>厚积而薄发</span><span>博观而约取</span></div>
+          <div class="annotation">苏轼 · 稼说送张琥</div>
+        </aside>
+      </main>
+      <section class="zx-banks" aria-label="题库一览">
+        <div class="eyebrow">LIBRARY / 题库一览</div>
+        <ul class="zx-bank-list"></ul>
+      </section>
+      <footer class="bottom">
+        <span>© ZHIXU · 知序题库</span>
+        <span class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 3 13 10-7 1-3 7z"/></svg> MOVE TO EXPLORE / 移动鼠标感知粒子</span>
+        <div class="bottom-controls"><button type="button" class="motion" id="shape" aria-label="切换粒子形状">方形粒子</button><button type="button" class="motion" id="motion" aria-pressed="false">暂停动效</button></div>
+      </footer>
+    </div>
   </div>`;
-  $('[data-theme-toggle]').addEventListener('click', toggleTheme);
-  const form = $('.login-card');
-  const pw = form.elements.password;
-  $('.pw-toggle').addEventListener('click', (e) => {
+
+  onCleanup(startParticles($('#particles'), $('#motion'), $('#shape')));
+
+  const form = $('#login-form');
+  const pw = $('#password');
+  const user = $('#account');
+  const status = $('#status');
+  const say = (msg, err = false) => { status.textContent = msg; status.classList.toggle('error', err); };
+  (lastUser ? pw : user).focus();
+
+  $('#toggle-password').addEventListener('click', (e) => {
     const show = pw.type === 'password';
     pw.type = show ? 'text' : 'password';
-    e.currentTarget.innerHTML = show ? icon('eyeOff') : icon('eye');
+    e.currentTarget.setAttribute('aria-pressed', String(show));
+    e.currentTarget.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+    $('.eye-slash', e.currentTarget).style.display = show ? '' : 'none';
   });
+  $('#forgot').addEventListener('click', () => say('账号由管理员统一分配，忘记密码请联系题库管理员重置。'));
+  $('#help').addEventListener('click', () => say('请输入管理员分配的账号和密码。勾选「7 天内自动登录」后，本设备 7 天内无需再次登录。'));
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = $('button[type=submit]', form);
-    const err = $('.form-error', form);
-    err.textContent = '';
+    const btn = $('.submit', form);
+    say('');
     btn.disabled = true;
-    btn.classList.add('loading');
+    $('.submit-text', btn).textContent = '登录中…';
     try {
-      const s = await auth.login(form.elements.username.value, pw.value, form.elements.remember.checked);
+      const s = await auth.login(user.value, pw.value, $('#remember').checked);
+      try { localStorage.setItem(REMEMBER_KEY, s.username); } catch {}
       toast(`欢迎，${s.name}`, 'success');
       go('#/');
     } catch (ex) {
-      err.textContent = ex.message;
-      form.classList.remove('shake');
-      void form.offsetWidth;
-      form.classList.add('shake');
+      say(ex.message, true);
+      const card = $('.card');
+      card.classList.remove('shake');
+      void card.offsetWidth;
+      card.classList.add('shake');
       pw.select();
     } finally {
       btn.disabled = false;
-      btn.classList.remove('loading');
+      const t = $('.submit-text', btn);
+      if (t) t.textContent = '登 录';
     }
   });
+
+  // 题库概况（公开信息：题库名与题量）
+  try {
+    const db = await openDb();
+    const banks = query(db, "SELECT b.id, b.title, b.color, COUNT(q.qid) AS n, SUM(q.analysis <> '') AS a FROM banks b LEFT JOIN questions q ON q.bank_id = b.id GROUP BY b.id ORDER BY b.sort, b.id");
+    if (!document.body.contains(form)) return;
+    const total = banks.reduce((s, b) => s + b.n, 0);
+    const withA = banks.reduce((s, b) => s + (b.a || 0), 0);
+    $('[data-stat=banks]').textContent = banks.length;
+    $('[data-stat=questions]').textContent = total.toLocaleString();
+    $('[data-stat=analysis]').textContent = total ? `${Math.round(withA / total * 100)}%` : '—';
+    $('.zx-bank-list').innerHTML = banks.map((b) => `<li><i style="background:${esc(b.color)}"></i><span>${esc(b.title)}</span><em>${b.n} 题</em></li>`).join('');
+  } catch {
+    $('.zx-banks')?.remove();
+  }
 }
 
 /* =========================================================

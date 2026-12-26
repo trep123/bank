@@ -1,0 +1,125 @@
+.zx-login{--bg:#080e18;--text:#e4edf4;--muted:#8b9cad;--accent:#75ebdf;--line:#253744;--card:#101b27;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--serif:"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif;--sans:Inter,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif}
+.zx-login, .zx-login *{box-sizing:border-box}
+.zx-login{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:var(--sans)}
+.zx-login{min-height:100svh}
+.zx-login button,.zx-login input{font:inherit}
+.zx-login button{cursor:pointer}
+.zx-login button:focus-visible,.zx-login a:focus-visible,.zx-login input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.zx-login #particles,.zx-login .ambient{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.zx-login .ambient{background:radial-gradient(ellipse at 50% 46%,#17424a38 0,transparent 42%),radial-gradient(ellipse at 6% 90%,#18374760,transparent 45%),radial-gradient(ellipse at 95% 2%,#172e4955,transparent 42%)}
+.zx-login #particles{z-index:1}
+.zx-login .shell{position:relative;z-index:2;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;max-width:1800px;margin:auto;isolation:isolate}
+.zx-login .top,.zx-login .bottom{display:flex;align-items:center;justify-content:space-between;padding:32px 5vw;gap:20px}
+.zx-login .brand{display:flex;align-items:center;gap:13px}
+.zx-login .brand-mark{width:39px;height:39px;display:grid;place-items:center;border:1px solid #436c72;background:#11242e;border-radius:11px;color:var(--accent)}
+.zx-login .brand-mark svg{width:23px;height:23px}
+.zx-login .brand strong{display:block;font-size:19px;letter-spacing:.19em;line-height:1.2}
+.zx-login .brand small{font:9px var(--mono);color:#8fabb6;letter-spacing:.17em}
+.zx-login .top-note,.zx-login .bottom{font:10px var(--mono);color:var(--muted);letter-spacing:.11em}
+.zx-login .top-note{display:flex;align-items:center;gap:8px}
+.zx-login .top-note i{width:6px;height:6px;background:var(--accent);border-radius:50%;box-shadow:0 0 10px #75ebdf66}
+.zx-login .stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,424px) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,65px);padding:28px 5vw 40px;min-height:0}
+.zx-login .poetry{max-width:300px;justify-self:start;padding-left:22px;position:relative}
+.zx-login .poetry:before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(transparent,#4b7c8090,transparent)}
+.zx-login .eyebrow{font:10px var(--mono);letter-spacing:.17em;color:#91b8bd;display:flex;align-items:center;gap:10px}
+.zx-login .eyebrow:before{content:"";width:17px;height:1px;background:#6bcac4}
+.zx-login .poetry h2{font-family:var(--serif);font-weight:500;font-size:clamp(20px,2.05vw,35px);line-height:1.9;letter-spacing:.09em;margin:24px 0 17px;color:#d4e3e7;white-space:nowrap}
+.zx-login .poetry p{font-size:12px;color:#91a7b2;line-height:2;letter-spacing:.08em;margin:0}
+.zx-login .poetry cite{font-style:normal;font-size:11px;color:#9eb1bb;display:block;margin:0 0 23px}
+.zx-login .poetry .num{font:10px var(--mono);color:#6e9ba0;letter-spacing:.16em;margin-top:30px}
+.zx-login .right-poem{justify-self:end;display:flex;gap:20px;align-items:flex-start;color:#a9c1c5;padding-right:12px}
+.zx-login .vertical{writing-mode:vertical-rl;display:flex;gap:18px;font-family:var(--serif);font-size:20px;letter-spacing:.24em;line-height:1.8}
+.zx-login .right-poem .annotation{writing-mode:vertical-rl;font-size:10px;letter-spacing:.14em;color:#8fa9b1;border-right:1px solid #36535e;padding-right:12px}
+.zx-login .card-wrap{position:relative;width:100%;max-width:424px;justify-self:center}
+.zx-login .card-wrap:before,.zx-login .card-wrap:after{content:"";position:absolute;width:18px;height:18px;pointer-events:none;border-color:#77c9c5;border-style:solid;opacity:.65}
+.zx-login .card-wrap:before{top:-7px;left:-7px;border-width:1px 0 0 1px}
+.zx-login .card-wrap:after{bottom:-7px;right:-7px;border-width:0 1px 1px 0}
+.zx-login .card{position:relative;overflow:hidden;border:1px solid #36505c;border-radius:24px;background:linear-gradient(145deg,rgba(21,36,48,.97),rgba(12,21,33,.98) 66%);padding:35px 34px 29px;box-shadow:0 26px 90px #0007,0 0 50px #50d9d10a;backdrop-filter:blur(12px)}
+.zx-login .card:before{content:"";position:absolute;left:15%;right:15%;top:0;height:1px;background:linear-gradient(90deg,transparent,#83e5d8,transparent)}
+.zx-login .card-label{font:10px var(--mono);letter-spacing:.17em;color:#8cbebf;display:flex;align-items:center;justify-content:space-between}
+.zx-login .card-label span:last-child{color:#8b9cad}
+.zx-login .card h1{font-weight:600;font-size:29px;letter-spacing:.05em;margin:25px 0 7px;line-height:1.3}
+.zx-login .intro{font-size:13px;color:#a1b0bd;line-height:1.7;margin:0 0 29px}
+.zx-login .field{margin-bottom:17px}
+.zx-login .field label{display:block;font-size:12px;color:#c8d4dd;margin-bottom:8px;letter-spacing:.04em}
+.zx-login .control{display:flex;align-items:center;gap:11px;background:#0a1420;border:1px solid #314453;border-radius:9px;min-height:48px;padding:0 13px;transition:border .2s,box-shadow .2s}
+.zx-login .control:focus-within{border-color:#75ebdf;box-shadow:0 0 0 3px #75ebdf15}
+.zx-login .control>svg{width:18px;height:18px;flex-shrink:0;color:#87a0b0}
+.zx-login .control input{color:var(--text);background:transparent;min-width:0;width:100%;border:0;outline:none;font-size:14px;line-height:1.5;padding:12px 0}
+.zx-login .control input:focus-visible{outline:none}
+.zx-login .control input::placeholder{color:#778b9c}
+.zx-login .icon-button{display:grid;place-items:center;background:transparent;border:0;padding:5px;color:#9aafbd;border-radius:4px}
+.zx-login .icon-button:hover{color:var(--accent)}
+.zx-login .icon-button svg{width:18px;height:18px}
+.zx-login .options{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:1px 0 22px;font-size:12px;color:#aebdca}
+.zx-login .remember{display:flex;align-items:center;gap:7px;cursor:pointer}
+.zx-login .remember input{accent-color:#75ebdf;width:15px;height:15px;margin:0}
+.zx-login .text-button{background:none;border:0;color:#9edbd5;font-size:12px;padding:3px 0}
+.zx-login .text-button:hover{text-decoration:underline}
+.zx-login .submit{width:100%;height:48px;border:1px solid #9bf4e8;border-radius:9px;background:#79e7db;color:#092428;font-weight:700;font-size:14px;letter-spacing:.13em;display:flex;justify-content:center;align-items:center;gap:10px;transition:background .2s,transform .2s,box-shadow .2s}
+.zx-login .submit:hover{background:#a1f4e8;box-shadow:0 0 22px #75ebdf45;transform:translateY(-1px)}
+.zx-login .submit:active{transform:translateY(0)}
+.zx-login .submit svg{width:16px;height:16px}
+.zx-login .status{font-size:12px;color:#b7dedb;line-height:1.6;margin:11px 0 0;min-height:0;overflow-wrap:anywhere}
+.zx-login .status:empty{display:none}
+.zx-login .card-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid #2b3d4b;margin-top:23px;padding-top:17px;font-size:11px;color:#93a6b4}
+.zx-login .card-footer .text-button{font-size:11px}
+.zx-login .bottom{padding-top:20px;padding-bottom:26px;flex-wrap:wrap}
+.zx-login .bottom .hint{display:flex;gap:8px;align-items:center}
+.zx-login .bottom .hint svg{width:14px;height:14px}
+.zx-login .bottom-controls{display:flex;gap:12px;align-items:center}
+.zx-login .motion{font:10px var(--mono);color:#a6bcc3;background:#0f1b25;border:1px solid #334d5a;border-radius:5px;padding:6px 8px;letter-spacing:.05em}
+.zx-login .motion:hover{color:#d2f4f0}
+.zx-login .motion[aria-pressed=true]{border-color:#79bcb8;color:#a8e3dc}
+@media(min-width:1051px) and (min-height:720px){.zx-login .stage{padding-bottom:68px}
+}
+@media(max-width:1050px){.zx-login .stage{grid-template-columns:1fr minmax(0,424px) 1fr;gap:22px;padding-inline:4vw}
+.zx-login .poetry{padding-left:12px}
+.zx-login .poetry h2{font-size:clamp(15px,2vw,23px);letter-spacing:0}
+.zx-login .poetry p{font-size:11px}
+.zx-login .right-poem{gap:9px;padding:0}
+.zx-login .vertical{font-size:16px;gap:8px}
+}
+@media(max-width:800px){.zx-login .stage{grid-template-columns:minmax(0,1fr);gap:26px;padding:24px 24px 36px}
+.zx-login .card-wrap{grid-row:1}
+.zx-login .poetry{grid-row:2;justify-self:center;text-align:center;padding:0;max-width:424px}
+.zx-login .poetry:before,.zx-login .poetry .eyebrow,.zx-login .poetry .num,.zx-login .poetry p,.zx-login .right-poem{display:none}
+.zx-login .poetry h2{font-size:17px;line-height:1.8;margin:0 0 5px;white-space:normal}
+.zx-login .poetry cite{margin:0}
+.zx-login .top,.zx-login .bottom{padding:23px 24px}
+.zx-login .top-note{font-size:9px}
+.zx-login .bottom .hint{display:none}
+}
+@media(max-width:400px){.zx-login .card{padding:27px 21px 23px}
+.zx-login .top-note{display:none}
+.zx-login .stage{padding-inline:19px}
+.zx-login .bottom{padding-inline:19px}
+.zx-login .card-footer{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){.zx-login, .zx-login *,.zx-login *::before,.zx-login *::after{transition:none!important;animation:none!important}
+}
+/* ---- 扩展：正文内容 ---- */
+.zx-login .brand{font-weight:400;font-size:inherit;letter-spacing:normal}
+body.zx-body{background:#080e18}
+.zx-login .card.shake{animation:shake .4s}
+.zx-login .status.error{color:#ff9b9b}
+.zx-login .submit:disabled{opacity:.75;cursor:progress;transform:none}
+.zx-login .zx-features{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:15px}
+.zx-login .zx-features li{display:flex;gap:13px;align-items:flex-start}
+.zx-login .zx-features b{font:10px var(--mono);color:var(--accent);letter-spacing:.12em;padding-top:3px;opacity:.85}
+.zx-login .zx-features strong{display:block;font-size:13px;font-weight:500;color:#d4e3e7;letter-spacing:.06em}
+.zx-login .zx-features span{display:block;font-size:11px;color:#8ea3ae;line-height:1.7;letter-spacing:.04em;margin-top:2px}
+.zx-login .zx-stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:22px;border:1px solid #2b3d4b;border-radius:12px;background:#0b1622;overflow:hidden}
+.zx-login .zx-stats div{padding:12px 6px;text-align:center}
+.zx-login .zx-stats div+div{border-left:1px solid #2b3d4b}
+.zx-login .zx-stats b{display:block;font:600 18px var(--mono);color:#d8f6f2;letter-spacing:.02em}
+.zx-login .zx-stats span{display:block;font-size:10px;color:#8ea3ae;letter-spacing:.14em;margin-top:3px}
+.zx-login .zx-banks{position:relative;padding:0 5vw 8px}
+.zx-login .zx-banks .eyebrow{margin-bottom:14px}
+.zx-login .zx-bank-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.zx-login .zx-bank-list li{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid #22333f;border-radius:10px;background:rgba(14,25,36,.72);backdrop-filter:blur(6px);font-size:12px;color:#c3d1da;min-width:0}
+.zx-login .zx-bank-list i{width:7px;height:7px;border-radius:2px;flex-shrink:0;box-shadow:0 0 8px currentColor}
+.zx-login .zx-bank-list span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zx-login .zx-bank-list em{font:normal 10px var(--mono);color:#7fa8ad;letter-spacing:.06em;flex-shrink:0}
+@media(max-width:1050px){.zx-login .zx-features{display:none}}
+@media(max-width:800px){.zx-login .zx-banks{padding:0 24px 6px}.zx-login .zx-bank-list{grid-template-columns:1fr}}
