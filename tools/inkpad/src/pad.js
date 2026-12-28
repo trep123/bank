@@ -128,7 +128,9 @@ export function open(o = {}) {
         <div class="inkpad-edit">
           <input class="inkpad-code" data-code spellcheck="false" autocomplete="off" placeholder="识别结果会出现在这里，可直接修改" />
           <button class="inkpad-run" data-act="run" title="立即识别 (Ctrl+Enter)">${ico('spark')}<span>识别</span></button>
+          <button class="inkpad-run inkpad-kitbtn" data-texkit-toggle title="公式快捷工具">${ico('sigma')}</button>
         </div>
+        <div class="texkit inkpad-kit" data-texkit hidden></div>
       </section>
       <footer class="inkpad-foot">
         <label class="inkpad-auto"><input type="checkbox" data-auto ${auto ? 'checked' : ''}/><span></span>自动识别</label>
@@ -185,11 +187,12 @@ export function open(o = {}) {
     if (states[mode]) states[mode] = { ...board.save(), code: code.value }
     else states[mode] = { ...board.save(), code: code.value }
     mode = m
+    pad.classList.toggle('mode-text', m === 'text')
     clearTimeout(timer); revision++; busy = false
     mask.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m))
     $('.inkpad-empty span').textContent = m === 'math' ? '在这里写一个公式' : '在这里写一行文字'
     $('[data-act="run"] span').textContent = `识别${KIND[m]}`
-    code.placeholder = m === 'math' ? 'LaTeX 结果，可直接修改，如 \\frac{1}{2}' : '文字结果，可直接修改'
+    code.placeholder = m === 'math' ? 'LaTeX 结果，可直接修改；输入 \\ 加命令可补全' : '文字结果，可直接修改'
     const s = states[m]
     if (s?.ink) board.restore(s); else board.restore({ ink: { lines: [], example: -1 }, back: [], forward: [] })
     code.value = s?.code || ''

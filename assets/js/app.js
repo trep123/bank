@@ -2,6 +2,7 @@ import * as auth from './auth.js?v=20261228b';
 import * as store from './store.js?v=20261228b';
 import { listBanks, getBank, isCorrect, typeCount, letter, fillAnswers } from './bank.js?v=20261228b';
 import { autoTypeset, renderTex } from './mathtex.js?v=20261228a';
+import './texinput.js?v=20261228c';
 import { startParticles } from './login-fx.js?v=20261226a';
 import {
   $, $$, esc, rich, texSpan, shuffle, fmtTime, fmtDuration, fmtDate, uid, toast, confirmDialog, icon, TYPE_LABEL,
@@ -16,7 +17,7 @@ autoTypeset(app);
  * 识别结果写回同卡片的作答框并触发 input 事件（视图逻辑无需感知手写）
  * ======================================================= */
 let inkMod = null;
-const loadInk = () => (inkMod ||= import('./inkpad.js?v=20261228a').catch((e) => { inkMod = null; throw e; }));
+const loadInk = () => (inkMod ||= import('./inkpad.js?v=20261228c').catch((e) => { inkMod = null; throw e; }));
 app.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-ink]');
   if (!btn) return;
@@ -442,13 +443,17 @@ function essayPreview(text) {
   if (!lines.length) return '<span class="muted">作答预览：逐行书写的步骤会在这里排版</span>';
   return lines.map((l, i) => `<div class="essay-line"><em>${i + 1}</em><div>${rich(l, true)}</div></div>`).join('');
 }
+const KIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 7V4H6l6 8-6 8h12v-3"/></svg>';
+const kitBtn = () => `<button type="button" class="ink-btn kit-btn" data-texkit-toggle title="公式快捷工具：常用符号、希腊字母、分式根式、积分求和、矩阵等，点一下插入">${KIT_ICON}<span>公式工具</span></button>`;
+const kitHost = '<div class="texkit" data-texkit hidden></div>';
+const texTip = '<span class="tex-tip">输入 <code>\\</code> 加命令（如 <code>\\del</code>）弹出补全，<kbd>Tab</kbd> 补全 / 跳到下一个空位</span>';
 const calcPreview = (v) => (v ? texSpan(v, true) : '<span class="muted">结果预览</span>');
 function answerBox(q, sel, revealed, ok) {
   const state = revealed ? (ok === true ? 'correct' : ok === false ? 'wrong' : 'pending') : '';
   if (q.type === 'essay') {
     return `
       <div class="essay-wrap ${state}">
-        ${revealed ? '' : `<div class="essay-tools">${inkBtn('math', '手写公式')}${inkBtn('text', '手写文字')}<span class="essay-tip">一行一步 · 公式用 <code>$…$</code> 包裹</span></div>`}
+        ${revealed ? '' : `<div class="essay-tools">${inkBtn('math', '手写公式')}${inkBtn('text', '手写文字')}${kitBtn()}<span class="essay-tip">一行一步 · 公式用 <code>$…$</code> 包裹，工具与补全会自动加上</span></div>${kitHost}`}
         ${revealed ? '' : `<textarea class="essay-input" data-fill data-essay rows="5" spellcheck="false" placeholder="写出解题步骤，每行一步。例如：\n设 $f(x)=x^2$\n则 $f'(x)=2x$">${esc(sel)}</textarea>`}
         <div class="essay-preview" data-essay-preview>${revealed && !sel ? '<span class="muted">未作答</span>' : essayPreview(sel)}</div>
       </div>`;
@@ -461,6 +466,7 @@ function answerBox(q, sel, revealed, ok) {
           <input class="fill-input calc-input" data-fill data-calc type="text" autocomplete="off" spellcheck="false" placeholder="输入最终结果（LaTeX），或点右侧手写" value="${esc(sel)}" ${revealed ? 'disabled' : ''} />
           ${revealed ? '' : inkBtn('math')}
         </div>
+        ${revealed ? '' : `<div class="tex-bar">${kitBtn()}${texTip}</div>${kitHost}`}
         <div class="calc-preview" data-calc-preview>${calcPreview(sel)}</div>
       </div>`;
   }
@@ -469,7 +475,7 @@ function answerBox(q, sel, revealed, ok) {
         <input class="fill-input" data-fill ${q.texFill ? 'data-calc' : ''} type="text" autocomplete="off" spellcheck="false" placeholder="${q.texFill ? '输入公式（LaTeX），或点右侧手写' : '在此输入答案，按 Enter 确认'}" value="${esc(sel)}" ${revealed ? 'disabled' : ''} />
         ${revealed ? '' : inkBtn(q.texFill ? 'math' : 'text')}
       </div>
-      ${q.texFill && !revealed ? `<div class="calc-preview slim" data-calc-preview>${calcPreview(sel)}</div>` : ''}`;
+      ${q.texFill && !revealed ? `<div class="tex-bar">${kitBtn()}${texTip}</div>${kitHost}<div class="calc-preview slim" data-calc-preview>${calcPreview(sel)}</div>` : ''}`;
 }
 
 function renderQuestion(q, { index, total, sel = '', revealed = false, fav = false, flagged = false, showFlag = false, showFav = true, recite = false, hidden = false, mastered = false, perm = null, grade = null }) {
