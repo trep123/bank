@@ -97,6 +97,7 @@ data/
 | `image_base` | 配图目录，相对 `data/banks/`，如 `h3c-gb0-372/img/` |
 | `exam` | JSON：`{"count":60,"duration":120,"passScore":80}` |
 | `scores` | JSON：`{"single":1,"multiple":2,"judge":1,"fill":1}` |
+| `meta` | JSON：题库特性，如 `{"math":true}`（JSON 里写 `"math": true`） |
 | `exports` | JSON，可空：`{"docx":"data/exports/<id>.docx","pdf":"…","docxSize":95575,"pdfSize":553034}` |
 
 **`questions`**（一行一道题，主键 `bank_id + qid`）
@@ -106,7 +107,7 @@ data/
 | `bank_id` | 所属题库 id |
 | `seq` | 顺序练习时的题目顺序 |
 | `qid` | 题目 id，题库内唯一。**发布后请勿改动**，错题、收藏、进度都依赖它 |
-| `type` | `single` 单选 / `multiple` 多选 / `judge` 判断 / `fill` 填空 |
+| `type` | `single` 单选 / `multiple` 多选 / `judge` 判断 / `fill` 填空 / `calc` 计算 / `essay` 解答 |
 | `chapter` | 章节，可空 |
 | `question` | 题干，可用反引号写 `行内代码`，`\n` 换行 |
 | `options` | JSON 数组，最多 10 项；判断题可为 `[]`（默认「正确 / 错误」） |
@@ -156,6 +157,20 @@ python tools/bankdb.py remove <id>               # 删除题库
 2. `python tools/bankdb.py import 文件.json`
 3. 有配图就放进 `data/banks/<id>/img/`；有 Word / PDF 就放进 `data/exports/`。
 4. 提交 `data/bank.db`（和图片）并 push 到 `main`，Pages 部署 1–2 分钟后刷新即可。站点在 Cloudflare 后面，如长时间不更新，可在 Cloudflare 清除 `data/bank.db` 的缓存。
+
+## ✍️ 手写作答与数学题型
+
+- **手写板**：填空、计算、解答题旁有「手写」按钮，写公式自动转成 LaTeX，写文字自动识别成文本，可修改后插入。识别完全在浏览器本机运行（ONNX Runtime Web），首次使用会下载约 34 MB（公式）或 29 MB（文字）模型，之后缓存离线可用。快捷键：`Ctrl+Enter` 识别、`Ctrl+Z/Y` 撤销重做、`P/E` 画笔/橡皮、`Esc` 关闭。
+- **公式排版**：题干、选项、解析里用 `\( 行内 \)`、`\[ 独立成行 \]` 写公式，用 KaTeX 渲染。题库 JSON 加 `"math": true` 后还支持 `$行内$`、`$$独立$$`（计算题、解答题始终支持）。
+- **计算题 `calc`**：只填最终结果，按数学等价自动判分（`\frac{1}{2}`、`1/2`、`0.5` 视为相同；`\sqrt{12}` 与 `2\sqrt{3}` 相同）。`answer` 可写字符串或多个可接受答案的数组。可进入模拟考试。
+- **解答题 `essay`**：逐行写解题步骤（公式行用 `$…$`，手写板可「插入并继续」），提交后显示参考答案 `answer`（多行字符串），自己判「答对 / 没答对」，没答对进错题本。需要自评，暂不进入模拟考试。
+
+```json
+{ "id": "c1", "type": "calc", "question": "计算 $\\int_0^{\\pi}\\sin x\\,dx$", "answer": ["2"], "analysis": "…" },
+{ "id": "e1", "type": "essay", "question": "求曲线 $y=x^2$ 在 $(1,1)$ 处的切线方程。", "answer": "$y'=2x$\n$k=2$\n$y=2x-1$", "analysis": "评分要点…" }
+```
+
+示例题库 `math-demo`（高等数学 · 手写作答示例，8 题）演示了全部题型，不需要时 `python tools/bankdb.py remove math-demo`。手写板源码与构建方式见 `tools/inkpad/README.md`。
 
 ## 📁 目录结构
 

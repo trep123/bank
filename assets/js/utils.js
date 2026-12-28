@@ -14,10 +14,28 @@ export function esc(str = '') {
 }
 
 /** 转义后支持 `行内代码` 与换行 */
-export function rich(str = '') {
+function plain(str = '') {
   return esc(str)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\n/g, '<br>');
+}
+// 公式：\( 行内 \)、\[ 独立 \] 始终识别；math=true（数学题库/计算题/解答题）时再识别 $行内$ 与 $$独立$$
+const MATH_RE = /\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g;
+const MATH_RE_ALL = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g;
+/** 公式占位节点，由 mathtex.js 自动用 KaTeX 渲染 */
+export const texSpan = (tex, block = false) => `<span class="tex${block ? ' tex-block' : ''}" data-tex="${esc(tex)}">${esc(tex)}</span>`;
+/** 转义后支持 `行内代码`、换行与 LaTeX 公式 */
+export function rich(str = '', math = false) {
+  str = String(str ?? '');
+  const re = math ? MATH_RE_ALL : MATH_RE;
+  if (!(math ? /[$\\]/ : /\\[([]/).test(str)) return plain(str);
+  let out = '', last = 0;
+  for (const m of str.matchAll(re)) {
+    const tex = m.slice(1).find((x) => x != null);
+    out += plain(str.slice(last, m.index)) + texSpan(tex.trim(), m[0].startsWith('$$') || m[0].startsWith('\\['));
+    last = m.index + m[0].length;
+  }
+  return out + plain(str.slice(last));
 }
 
 /** Fisher-Yates 洗牌（返回新数组） */
@@ -109,7 +127,7 @@ export function confirmDialog({ title = '提示', message = '', okText = '确定
   });
 }
 
-export const TYPE_LABEL = { single: '单选题', multiple: '多选题', judge: '判断题', fill: '填空题' };
+export const TYPE_LABEL = { single: '单选题', multiple: '多选题', judge: '判断题', fill: '填空题', calc: '计算题', essay: '解答题' };
 
 /** 图标（内联 SVG） */
 const ICONS = {

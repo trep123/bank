@@ -1,0 +1,240 @@
+/* =========================================================
+ * 手写作答 · 公式排版（计算题 / 解答题 / 手写板）
+ * 与知序主题共用变量：深色墨蓝 + 青绿，浅色宣纸 + 墨青
+ * ======================================================= */
+
+/* ---------- 题型徽章 ---------- */
+.badge-calc { background: rgba(245, 158, 11, .13); color: #b45309; }
+.badge-essay { background: rgba(59, 130, 246, .12); color: #2563eb; }
+[data-theme="dark"] .badge-calc { color: #fbbf24; }
+[data-theme="dark"] .badge-essay { color: #93c5fd; }
+
+/* ---------- 公式 ---------- */
+.tex { font-family: var(--font); }
+.tex .katex { font-size: 1.08em; }
+.tex-block { display: block; margin: 10px 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; text-align: center; }
+.tex-block .katex-display { margin: 0; }
+.tex:not([data-done]) { font-family: var(--mono); font-size: .92em; color: var(--muted); }
+.tex-err { font-family: var(--mono); font-size: .9em; color: var(--danger); background: var(--danger-soft); border-radius: 4px; padding: 0 4px; }
+.opt-text .tex-block { margin: 2px 0; text-align: left; }
+.feedback-ans .tex .katex { font-size: 1.02em; }
+
+/* ---------- 手写按钮 ---------- */
+.ink-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 13px; flex: none;
+  border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--primary) 55%, transparent);
+  background: var(--primary-soft); color: var(--primary); font-size: 13.5px; font-weight: 650;
+  transition: background .15s, border-color .15s, transform .08s;
+}
+.ink-btn svg { width: 16px; height: 16px; }
+.ink-btn:hover { border-style: solid; background: color-mix(in srgb, var(--primary) 16%, transparent); }
+.ink-btn:active { transform: translateY(1px); }
+.fill-wrap.has-ink .fill-input { padding-right: 104px; }
+.fill-wrap.has-ink .ink-btn { position: absolute; right: 8px; top: 8px; }
+
+/* ---------- 计算题 ---------- */
+.calc-row { display: flex; align-items: center; gap: 10px; }
+.calc-label {
+  flex: none; width: 40px; height: 54px; display: grid; place-items: center; border-radius: 12px;
+  font-family: var(--serif); font-weight: 700; font-size: 18px; color: var(--primary); background: var(--primary-soft);
+}
+.calc-row .fill-input { flex: 1; min-width: 0; }
+.calc-preview {
+  margin-top: 10px; min-height: 64px; padding: 12px 16px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--surface);
+  display: flex; align-items: center; justify-content: center; overflow-x: auto;
+}
+.calc-preview.slim { min-height: 48px; padding: 8px 14px; }
+.calc-preview .tex-block { margin: 0; }
+.calc-wrap.correct .calc-preview { border-color: var(--success); background: var(--success-soft); }
+.calc-wrap.wrong .calc-preview { border-color: var(--danger); background: var(--danger-soft); }
+.calc-wrap.correct .fill-input { border-color: var(--success); color: var(--success); }
+.calc-wrap.wrong .fill-input { border-color: var(--danger); color: var(--danger); }
+
+/* ---------- 解答题 ---------- */
+.essay-wrap { display: grid; gap: 10px; }
+.essay-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.essay-tip { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+.essay-tip code { font-size: 12px; }
+.essay-input {
+  width: 100%; min-height: 130px; resize: vertical; padding: 14px 16px; border-radius: 14px;
+  border: 1.5px solid var(--border); background: var(--surface-2); outline: none; line-height: 1.75;
+  font-family: var(--mono); font-size: 14.5px; color: var(--text);
+  background-image: repeating-linear-gradient(transparent 0 calc(1.75em * 1 - 1px), color-mix(in srgb, var(--border) 70%, transparent) calc(1.75em - 1px) 1.75em);
+  background-position: 0 14px; background-attachment: local;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.essay-input:focus { border-color: var(--primary); background-color: var(--surface); box-shadow: 0 0 0 4px var(--primary-soft); }
+.essay-preview {
+  padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
+  font-size: 15px; line-height: 1.8; min-height: 52px; color: var(--text);
+}
+.essay-line { display: flex; gap: 12px; align-items: baseline; padding: 4px 0; border-bottom: 1px dashed var(--border); }
+.essay-line:last-child { border-bottom: 0; }
+.essay-line > em {
+  flex: none; font-style: normal; font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+  width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; background: var(--surface-3);
+}
+.essay-line > div { min-width: 0; overflow-x: auto; }
+.essay-line .tex-block { text-align: left; margin: 2px 0; }
+.essay-wrap.correct .essay-preview { border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+.essay-wrap.wrong .essay-preview { border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+
+.feedback.self { border-color: color-mix(in srgb, var(--warning) 40%, transparent); }
+.feedback.self .feedback-head { background: var(--warning-soft); color: var(--warning); }
+.feedback.self .feedback-ico { background: var(--warning); }
+.ref-answer { padding: 14px 16px 6px; background: var(--surface); font-size: 15px; line-height: 1.85; color: var(--text); }
+.ref-body .tex-block { text-align: left; }
+.self-grade { display: flex; gap: 10px; flex-wrap: wrap; padding: 6px 16px 16px; background: var(--surface); }
+.self-grade .btn { flex: 1; min-width: 150px; height: 44px; }
+.btn-ok-soft { background: var(--success-soft); color: var(--success); border-color: color-mix(in srgb, var(--success) 35%, transparent); }
+.btn-ok-soft:hover { background: color-mix(in srgb, var(--success) 18%, transparent); }
+.btn-bad-soft { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
+.btn-bad-soft:hover { background: color-mix(in srgb, var(--danger) 16%, transparent); }
+.recite-fill.recite-essay { height: auto; padding: 12px 18px; font-family: var(--font); line-height: 1.85; }
+
+/* =========================================================
+ * 手写板
+ * ======================================================= */
+.inkpad-mask {
+  position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 20px;
+  background: rgba(6, 10, 18, .52); backdrop-filter: blur(5px); opacity: 0; transition: opacity .2s;
+}
+.inkpad-mask.show { opacity: 1; }
+body.inkpad-open { overflow: hidden; }
+.inkpad {
+  --paper: #fbf9f2; --paper-line: rgba(40, 80, 90, .09); --paper-base: rgba(26, 138, 128, .28);
+  width: min(760px, 100%); max-height: calc(100dvh - 40px); display: flex; flex-direction: column;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 20px;
+  box-shadow: var(--shadow-lg); overflow: hidden; transform: translateY(10px) scale(.98); transition: transform .22s, width .22s;
+  position: relative;
+}
+.inkpad.big { width: min(1180px, 100%); }
+.inkpad-mask.show .inkpad { transform: none; }
+/* 角标装饰（呼应知序卡片） */
+.inkpad::before, .inkpad::after {
+  content: ""; position: absolute; width: 14px; height: 14px; border: 1.5px solid var(--bracket, var(--primary)); pointer-events: none; opacity: .8;
+}
+.inkpad::before { top: 8px; left: 8px; border-right: 0; border-bottom: 0; border-radius: 4px 0 0 0; }
+.inkpad::after { bottom: 8px; right: 8px; border-left: 0; border-top: 0; border-radius: 0 0 4px 0; }
+
+.inkpad-head { display: flex; align-items: center; gap: 10px; padding: 16px 18px 12px 22px; }
+.inkpad-title { display: grid; line-height: 1.25; margin-right: auto; min-width: 0; }
+.inkpad-eyebrow { font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; color: var(--primary); }
+.inkpad-title strong { font-size: 16.5px; }
+.inkpad-seg { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--surface-3); border: 1px solid var(--border); }
+.inkpad-seg button {
+  display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 8px;
+  font-size: 13.5px; font-weight: 650; color: var(--muted); transition: background .15s, color .15s;
+}
+.inkpad-seg button svg { width: 15px; height: 15px; }
+.inkpad-seg button.on { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+.inkpad-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); flex: none; }
+.inkpad-icon:hover { background: var(--surface-3); color: var(--text); }
+.inkpad-icon svg { width: 18px; height: 18px; }
+.inkpad-hint {
+  margin: 0 22px 10px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.inkpad-paper {
+  position: relative; margin: 0 18px; border-radius: 14px; overflow: hidden; flex: 1 1 auto;
+  height: clamp(220px, 40vh, 360px); min-height: 200px;
+  background:
+    linear-gradient(transparent calc(62% - 1px), var(--paper-base) calc(62% - 1px), var(--paper-base) 62%, transparent 62%),
+    linear-gradient(90deg, var(--paper-line) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(var(--paper-line) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--paper);
+  border: 1px solid #e4dfcf; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .05);
+}
+.inkpad.big .inkpad-paper { height: clamp(280px, 56vh, 620px); }
+.inkpad-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.inkpad-empty {
+  position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; pointer-events: none;
+  color: #8f9a9c; font-family: var(--serif);
+}
+.inkpad-empty span { font-size: 22px; letter-spacing: .06em; color: #7d8b8d; }
+.inkpad-empty small { font-family: var(--font); font-size: 12.5px; color: #9aa4a5; }
+.inkpad-tools {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px;
+  background: rgba(255, 255, 255, .92); border: 1px solid #e2ddcd; box-shadow: 0 6px 18px rgba(20, 30, 40, .12);
+}
+.inkpad-tools i { width: 1px; height: 20px; background: #e2ddcd; margin: 0 4px; }
+.inkpad-tool { width: 36px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: #4b5a60; }
+.inkpad-tool svg { width: 18px; height: 18px; }
+.inkpad-tool:hover:not(:disabled) { background: #eef1ec; }
+.inkpad-tool.on { background: #17242b; color: #fff; }
+.inkpad-tool:disabled { opacity: .35; cursor: default; }
+
+.inkpad-result { padding: 12px 18px 4px; display: grid; gap: 8px; }
+.inkpad-status { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-height: 18px; }
+.inkpad-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); flex: none; }
+.inkpad-status.ok { color: var(--success); } .inkpad-status.ok::before { background: var(--success); }
+.inkpad-status.warn { color: var(--warning); } .inkpad-status.warn::before { background: var(--warning); }
+.inkpad-status.error { color: var(--danger); } .inkpad-status.error::before { background: var(--danger); }
+.inkpad-status.loading { color: var(--primary); } .inkpad-status.loading::before { background: var(--primary); animation: inkpulse 1s infinite; }
+@keyframes inkpulse { 50% { opacity: .25; } }
+.inkpad-progress { height: 4px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.inkpad-progress i { display: block; height: 100%; width: 0; background: var(--primary); transition: width .2s; }
+.inkpad-preview {
+  min-height: 60px; max-height: 120px; overflow: auto; padding: 8px 14px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--surface-2);
+  display: flex; align-items: center; justify-content: center; font-size: 17px;
+}
+.inkpad-preview.is-text { justify-content: flex-start; font-size: 18px; }
+.inkpad-preview .katex-display { margin: 0; }
+.inkpad-muted { color: var(--muted); font-size: 13px; }
+.inkpad-edit { display: flex; gap: 8px; }
+.inkpad-code {
+  flex: 1; min-width: 0; height: 42px; padding: 0 14px; border-radius: 11px; outline: none;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-family: var(--mono); font-size: 14px;
+}
+.inkpad-code:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+.inkpad-run {
+  display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 14px; border-radius: 11px; flex: none;
+  background: var(--surface-3); color: var(--text); font-weight: 650; font-size: 13.5px; border: 1px solid var(--border);
+}
+.inkpad-run svg { width: 16px; height: 16px; }
+.inkpad-run:disabled { opacity: .45; cursor: default; }
+.inkpad-run.loading svg { animation: inkspin 1s linear infinite; }
+@keyframes inkspin { to { transform: rotate(360deg); } }
+
+.inkpad-foot { display: flex; align-items: center; gap: 8px; padding: 12px 18px 18px; flex-wrap: wrap; }
+.inkpad-foot .btn svg { width: 16px; height: 16px; }
+.inkpad-grow { flex: 1; }
+.inkpad-auto { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); cursor: pointer; user-select: none; }
+.inkpad-auto input { position: absolute; opacity: 0; pointer-events: none; }
+.inkpad-auto span { width: 34px; height: 20px; border-radius: 20px; background: var(--border-strong); position: relative; transition: background .15s; }
+.inkpad-auto span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.inkpad-auto input:checked + span { background: var(--primary); }
+.inkpad-auto input:checked + span::after { transform: translateX(14px); }
+.inkpad-auto input:focus-visible + span { box-shadow: 0 0 0 3px var(--primary-ring); }
+
+/* 深色主题：纸面保持浅色以便书写，四周压暗 */
+[data-theme="dark"] .inkpad { --paper: #f4f1e6; }
+
+/* ---------- 手机：底部抽屉 ---------- */
+@media (max-width: 640px) {
+  .inkpad-mask { padding: 0; place-items: end stretch; }
+  .inkpad, .inkpad.big { width: 100%; max-height: 100dvh; border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .inkpad-head { padding: 14px 12px 10px 18px; }
+  .inkpad-title strong { font-size: 15px; }
+  .inkpad-seg button span { display: none; }
+  .inkpad-seg button { padding: 0 10px; }
+  .inkpad [data-act="big"] { display: none; }
+  .inkpad-hint { margin: 0 12px 8px; }
+  .inkpad-paper, .inkpad.big .inkpad-paper { margin: 0 12px; height: 44vh; }
+  .inkpad-result { padding: 10px 12px 2px; }
+  .inkpad-foot { padding: 10px 12px 14px; }
+  .inkpad-foot .btn { flex: 1; padding: 0 10px; }
+  .inkpad-foot .btn-ghost { flex: 0 0 auto; }
+  .inkpad-auto { width: 100%; }
+  .inkpad-grow { display: none; }
+  .fill-wrap.has-ink .fill-input { padding-right: 58px; }
+  .fill-wrap.has-ink .ink-btn span { display: none; }
+  .fill-wrap.has-ink .ink-btn { padding: 0 11px; }
+  .essay-tip { margin-left: 0; width: 100%; }
+  .self-grade .btn { min-width: 0; }
+}
+.inkpad [hidden] { display: none !important; }

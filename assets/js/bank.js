@@ -1,3 +1,4 @@
+import { texEqual } from './mathtex.js?v=20261228a';
 // 题库加载与规范化
 const LETTERS = 'ABCDEFGHIJ';
 const cache = new Map();
@@ -61,6 +62,7 @@ export async function listBanks() {
     imageBase: b.image_base,
     exam: parse(b.exam, {}),
     scores: parse(b.scores, {}),
+    math: !!parse(b.meta, {}).math,
     ...(b.exports ? { exports: parse(b.exports, null) } : {}),
   }));
   return indexCache;
@@ -94,9 +96,19 @@ function normalize(bank) {
     const id = String(q.id ?? i + 1);
     let options = q.options || [];
     let answer;
+    let answers;
     if (type === 'fill') {
       options = [];
       answer = String(q.answer ?? '').trim();
+    } else if (type === 'calc') {
+      // 计算题：答案为 LaTeX 字符串或多个可接受答案的数组，按数学等价判分
+      options = [];
+      answers = (Array.isArray(q.answer) ? q.answer : [q.answer]).map((x) => String(x ?? '').trim()).filter(Boolean);
+      answer = answers[0] || '';
+    } else if (type === 'essay') {
+      // 解答题：答案为参考解答（可多行，$…$ 写公式），作答后自评
+      options = [];
+      answer = Array.isArray(q.answer) ? q.answer.join('\n') : String(q.answer ?? '').trim();
     } else if (type === 'judge') {
       options = options.length === 2 ? options : ['正确', '错误'];
       const v = q.answer;
@@ -110,6 +122,8 @@ function normalize(bank) {
     return {
       id,
       type,
+      math: !!bank.math || type === 'calc' || type === 'essay',
+      ...(answers ? { answers } : {}),
       chapter: q.chapter || '',
       question: q.question || '',
       options,
@@ -120,7 +134,7 @@ function normalize(bank) {
     };
   });
   const exam = { count: 20, duration: 30, passScore: 60, ...(bank.exam || {}) };
-  const scores = { single: 1, multiple: 2, judge: 1, fill: 1, ...(bank.scores || bank.exam?.scores || {}) };
+  const scores = { single: 1, multiple: 2, judge: 1, fill: 1, calc: 2, essay: 5, ...(bank.scores || bank.exam?.scores || {}) };
   return { ...bank, questions, exam, scores, qmap: new Map(questions.map((q) => [q.id, q])) };
 }
 
@@ -132,14 +146,16 @@ const normFill = (s) => String(s).normalize('NFKC').trim().replace(/\s+/g, ' ').
 export function isCorrect(q, choice) {
   if (!choice) return false;
   if (q.type === 'fill') {
-    // 允许用 | 分隔多个可接受答案
-    return q.answer.split('|').some((a) => normFill(a) === normFill(choice));
+    // 允许用 | 分隔多个可接受答案；数学题库的填空同时按数学等价判断
+    return q.answer.split('|').some((a) => normFill(a) === normFill(choice) || (q.math && texEqual(a, choice)));
   }
+  if (q.type === 'calc') return (q.answers || [q.answer]).some((a) => texEqual(a, choice));
+  if (q.type === 'essay') return false; // 解答题靠自评
   return choice.split('').sort().join('') === q.answer;
 }
 
 export function typeCount(bank) {
-  const c = { single: 0, multiple: 0, judge: 0, fill: 0 };
+  const c = { single: 0, multiple: 0, judge: 0, fill: 0, calc: 0, essay: 0 };
   bank.questions.forEach((q) => (c[q.type] = (c[q.type] || 0) + 1));
   return c;
 }

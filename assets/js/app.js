@@ -1,12 +1,65 @@
-import * as auth from './auth.js?v=20261116a';
-import * as store from './store.js?v=20261116a';
-import { listBanks, getBank, isCorrect, typeCount, letter } from './bank.js?v=20261116a';
+import * as auth from './auth.js?v=20261228a';
+import * as store from './store.js?v=20261228a';
+import { listBanks, getBank, isCorrect, typeCount, letter } from './bank.js?v=20261228a';
+import { autoTypeset, renderTex } from './mathtex.js?v=20261228a';
 import { startParticles } from './login-fx.js?v=20261226a';
 import {
-  $, $$, esc, rich, shuffle, fmtTime, fmtDuration, fmtDate, uid, toast, confirmDialog, icon, TYPE_LABEL,
-} from './utils.js?v=20261116a';
+  $, $$, esc, rich, texSpan, shuffle, fmtTime, fmtDuration, fmtDate, uid, toast, confirmDialog, icon, TYPE_LABEL,
+} from './utils.js?v=20261228a';
 
 const app = $('#app');
+const ALL_TYPES = ['single', 'multiple', 'judge', 'fill', 'calc', 'essay'];
+autoTypeset(app);
+
+/* =========================================================
+ * 手写作答：任何题目卡片里的 [data-ink] 按钮都会打开手写板，
+ * 识别结果写回同卡片的作答框并触发 input 事件（视图逻辑无需感知手写）
+ * ======================================================= */
+let inkMod = null;
+const loadInk = () => (inkMod ||= import('./inkpad.js?v=20261228a').catch((e) => { inkMod = null; throw e; }));
+app.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-ink]');
+  if (!btn) return;
+  e.preventDefault();
+  const card = btn.closest('.q-card');
+  const field = card?.querySelector('[data-fill]');
+  if (!field || field.disabled) return;
+  const essay = field.matches('textarea');
+  const qEl = card.querySelector('.q-text')?.cloneNode(true);
+  qEl?.querySelectorAll('.tex[data-tex]').forEach((n) => n.replaceWith(` ${n.dataset.tex} `));
+  const qText = qEl?.textContent.trim().replace(/\s+/g, ' ') || '';
+  let pad;
+  try { pad = await loadInk(); } catch { toast('手写组件加载失败，请检查网络后重试', 'error'); return; }
+  pad.open({
+    mode: btn.dataset.ink,
+    title: essay ? '手写解题步骤' : field.matches('[data-calc]') ? '手写结果' : '手写答案',
+    hint: qText.length > 60 ? `${qText.slice(0, 60)}…` : qText,
+    multi: essay,
+    initial: essay ? '' : field.value,
+    preview: (el, v) => renderTex(el, v, true),
+    onInsert(value, mode) {
+      if (!field.isConnected) return;
+      if (essay) {
+        const line = mode === 'math' ? `$${value}$` : value;
+        field.value = field.value.replace(/\s+$/, '') + (field.value.trim() ? '\n' : '') + line;
+      } else {
+        field.value = value;
+      }
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+  });
+});
+// 计算题 / 解答题：输入时实时排版预览
+app.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.matches?.('[data-calc]')) {
+    const box = t.closest('.q-card')?.querySelector('[data-calc-preview]');
+    if (box) box.innerHTML = calcPreview(t.value.trim());
+  } else if (t.matches?.('[data-essay]')) {
+    const box = t.closest('.q-card')?.querySelector('[data-essay-preview]');
+    if (box) box.innerHTML = essayPreview(t.value);
+  }
+});
 let cleanup = null; // 当前视图的清理函数（计时器、键盘监听等）
 const onCleanup = (fn) => {
   const prev = cleanup;
@@ -19,8 +72,8 @@ const onCleanup = (fn) => {
 const routes = [
   [/^#\/login$/, viewLogin, { public: true }],
   [/^#\/?$/, viewHome],
-  [/^#\/practice\/([\w-]+)\/(seq|random|wrong|fav)(?:\/(single|multiple|judge|fill))?$/, viewPractice],
-  [/^#\/recite\/([\w-]+)(?:\/(all|wrong|fav|todo))?(?:\/(single|multiple|judge|fill))?$/, viewRecite],
+  [/^#\/practice\/([\w-]+)\/(seq|random|wrong|fav)(?:\/(single|multiple|judge|fill|calc|essay))?$/, viewPractice],
+  [/^#\/recite\/([\w-]+)(?:\/(all|wrong|fav|todo))?(?:\/(single|multiple|judge|fill|calc|essay))?$/, viewRecite],
   [/^#\/exam\/([\w-]+)$/, viewExamSetup],
   [/^#\/exam\/([\w-]+)\/run$/, viewExamRun],
   [/^#\/result\/([\w-]+)$/, viewResult],
@@ -287,7 +340,7 @@ async function viewHome() {
       </div>
       <div class="bank-tags">
         <span class="tag">共 ${total} 题</span>
-        ${['single', 'multiple', 'judge', 'fill'].filter((t) => tc[t]).map((t) => Object.keys(tc).filter((k) => tc[k]).length > 1
+        ${ALL_TYPES.filter((t) => tc[t]).map((t) => Object.keys(tc).filter((k) => tc[k]).length > 1
           ? `<a class="tag tag-link" href="#/practice/${esc(b.id)}/seq/${t}" title="${TYPE_SHORT[t]}专项练习">${TYPE_SHORT[t]} ${tc[t]}${icon('right')}</a>`
           : `<span class="tag">${TYPE_SHORT[t]} ${tc[t]}</span>`).join('')}
       </div>
@@ -380,14 +433,53 @@ function makePerm(q) {
 const dispLetter = (perm, k) => (perm ? letter(perm.indexOf(k.charCodeAt(0) - 65)) : k);
 const toDisp = (perm, s) => (perm ? s.split('').map((c) => dispLetter(perm, c)).sort().join('') : s);
 
-function renderQuestion(q, { index, total, sel = '', revealed = false, fav = false, flagged = false, showFlag = false, showFav = true, recite = false, hidden = false, mastered = false, perm = null }) {
+/* ---------- 作答框：填空 / 计算 / 解答（含手写入口） ---------- */
+const INK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const inkBtn = (kind, label = '手写') => `<button type="button" class="ink-btn" data-ink="${kind}" title="${kind === 'math' ? '手写公式，自动转成 LaTeX' : '手写文字，自动识别'}">${INK_ICON}<span>${label}</span></button>`;
+/** 解答题作答预览：每行一步，$…$ 为公式 */
+function essayPreview(text) {
+  const lines = String(text || '').split('\n').filter((l) => l.trim());
+  if (!lines.length) return '<span class="muted">作答预览：逐行书写的步骤会在这里排版</span>';
+  return lines.map((l, i) => `<div class="essay-line"><em>${i + 1}</em><div>${rich(l, true)}</div></div>`).join('');
+}
+const calcPreview = (v) => (v ? texSpan(v, true) : '<span class="muted">结果预览</span>');
+function answerBox(q, sel, revealed, ok) {
+  const state = revealed ? (ok === true ? 'correct' : ok === false ? 'wrong' : 'pending') : '';
+  if (q.type === 'essay') {
+    return `
+      <div class="essay-wrap ${state}">
+        ${revealed ? '' : `<div class="essay-tools">${inkBtn('math', '手写公式')}${inkBtn('text', '手写文字')}<span class="essay-tip">一行一步 · 公式用 <code>$…$</code> 包裹</span></div>`}
+        ${revealed ? '' : `<textarea class="essay-input" data-fill data-essay rows="5" spellcheck="false" placeholder="写出解题步骤，每行一步。例如：\n设 $f(x)=x^2$\n则 $f'(x)=2x$">${esc(sel)}</textarea>`}
+        <div class="essay-preview" data-essay-preview>${revealed && !sel ? '<span class="muted">未作答</span>' : essayPreview(sel)}</div>
+      </div>`;
+  }
+  if (q.type === 'calc') {
+    return `
+      <div class="calc-wrap ${state}">
+        <div class="calc-row">
+          <span class="calc-label">答</span>
+          <input class="fill-input calc-input" data-fill data-calc type="text" autocomplete="off" spellcheck="false" placeholder="输入最终结果（LaTeX），或点右侧手写" value="${esc(sel)}" ${revealed ? 'disabled' : ''} />
+          ${revealed ? '' : inkBtn('math')}
+        </div>
+        <div class="calc-preview" data-calc-preview>${calcPreview(sel)}</div>
+      </div>`;
+  }
+  return `
+      <div class="fill-wrap ${state} ${revealed ? '' : 'has-ink'}">
+        <input class="fill-input" data-fill ${q.math ? 'data-calc' : ''} type="text" autocomplete="off" spellcheck="false" placeholder="在此输入答案，按 Enter 确认" value="${esc(sel)}" ${revealed ? 'disabled' : ''} />
+        ${revealed ? '' : inkBtn(q.math ? 'math' : 'text')}
+      </div>
+      ${q.math && !revealed ? `<div class="calc-preview slim" data-calc-preview>${calcPreview(sel)}</div>` : ''}`;
+}
+
+function renderQuestion(q, { index, total, sel = '', revealed = false, fav = false, flagged = false, showFlag = false, showFav = true, recite = false, hidden = false, mastered = false, perm = null, grade = null }) {
   const multi = q.type === 'multiple';
   const fill = q.type === 'fill';
+  const calc = q.type === 'calc';
+  const essay = q.type === 'essay';
+  const typed = fill || calc || essay;
   if (recite) return renderRecite(q, { index, total, fav, hidden, mastered });
-  const opts = fill ? `
-      <div class="fill-wrap ${revealed ? (isCorrect(q, sel) ? 'correct' : 'wrong') : ''}">
-        <input class="fill-input" data-fill type="text" autocomplete="off" spellcheck="false" placeholder="在此输入答案，按 Enter 确认" value="${esc(sel)}" ${revealed ? 'disabled' : ''} />
-      </div>` : (perm || q.options.map((_, i) => i)).map((i, j) => {
+  const opts = typed ? answerBox(q, sel, revealed, essay ? grade : (revealed ? isCorrect(q, sel) : null)) : (perm || q.options.map((_, i) => i)).map((i, j) => {
     const text = q.options[i];
     const k = letter(i);
     const chosen = sel.includes(k);
@@ -403,16 +495,31 @@ function renderQuestion(q, { index, total, sel = '', revealed = false, fav = fal
     return `
       <button class="opt ${cls} ${multi ? 'multi' : ''}" data-key="${k}" ${revealed ? 'disabled' : ''}>
         <span class="opt-key">${letter(j)}</span>
-        <span class="opt-text">${rich(text)}</span>
+        <span class="opt-text">${rich(text, q.math)}</span>
         <span class="opt-mark">${mark}</span>
       </button>`;
   }).join('');
   const imgs = q.images?.length ? `<div class="q-images">${q.images.map((src) => `
       <button class="q-img" data-zoom="${esc(src)}" title="点击放大"><img src="${esc(src)}" alt="题目配图" loading="lazy" /></button>`).join('')}</div>` : '';
-  const showAns = (v) => (q.type === 'judge' ? esc(q.options[v === 'A' ? 0 : 1]) : fill ? esc(v) : toDisp(perm, v));
+  const showAns = (v) => (q.type === 'judge' ? esc(q.options[v === 'A' ? 0 : 1]) : calc ? texSpan(v) : fill ? (q.math ? rich(v, true) : esc(v)) : toDisp(perm, v));
 
   let feedback = '';
-  if (revealed) {
+  if (revealed && essay) {
+    const g = grade;
+    feedback = `
+      <div class="feedback ${g === true ? 'ok' : g === false ? 'bad' : 'self'}">
+        <div class="feedback-head">
+          <span class="feedback-ico">${g === true ? icon('check') : g === false ? icon('x') : icon('edit')}</span>
+          <strong>${g === true ? '自评：答对' : g === false ? '自评：未答对' : '对照参考答案，给自己判分'}</strong>
+        </div>
+        <div class="ref-answer"><div class="analysis-title">参考答案</div><div class="ref-body">${rich(q.answer, true)}</div></div>
+        ${g == null ? `<div class="self-grade">
+          <button class="btn btn-ok-soft" data-self="1">${icon('check')}<span>我答对了</span></button>
+          <button class="btn btn-bad-soft" data-self="0">${icon('x')}<span>没答对，加入错题</span></button>
+        </div>` : ''}
+        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div>${rich(q.analysis, true)}</div></div>` : ''}
+      </div>`;
+  } else if (revealed) {
     const ok = isCorrect(q, sel);
     const unanswered = !sel;
     feedback = `
@@ -420,10 +527,10 @@ function renderQuestion(q, { index, total, sel = '', revealed = false, fav = fal
         <div class="feedback-head">
           <span class="feedback-ico">${ok ? icon('check') : icon('x')}</span>
           <strong>${ok ? '回答正确' : unanswered ? '未作答' : '回答错误'}</strong>
-          <span class="feedback-ans">正确答案 <b>${showAns(fill ? q.answer.split('|').join(' 或 ') : q.answer)}</b>${sel && !ok ? `，你的答案 <b>${showAns(sel)}</b>` : ''}</span>
+          <span class="feedback-ans">正确答案 <b>${calc ? q.answers.map(showAns).join(' 或 ') : fill ? q.answer.split('|').map(showAns).join(' 或 ') : showAns(q.answer)}</b>${sel && !ok && !essay ? `，你的答案 <b>${showAns(sel)}</b>` : ''}</span>
         </div>
         ${perm ? `<div class="perm-note">${icon('shuffle')} 选项已乱序，原题答案为 <b>${esc(q.answer)}</b>${q.analysis ? '，解析中的选项字母按原题顺序' : ''}</div>` : ''}
-        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div>${rich(q.analysis)}</div></div>` : ''}
+        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div>${rich(q.analysis, q.math)}</div></div>` : ''}
       </div>`;
   }
 
@@ -437,10 +544,12 @@ function renderQuestion(q, { index, total, sel = '', revealed = false, fav = fal
         ${showFlag ? `<button class="chip-btn ${flagged ? 'on flag' : ''}" data-flag title="标记，稍后检查 (M)">${icon('flag')}<span>${flagged ? '已标记' : '标记'}</span></button>` : ''}
         ${showFav ? `<button class="chip-btn ${fav ? 'on fav' : ''}" data-fav title="收藏 (F)">${icon('star')}<span>${fav ? '已收藏' : '收藏'}</span></button>` : ''}
       </div>
-      <div class="q-text">${rich(q.question)}</div>
+      <div class="q-text">${rich(q.question, q.math)}</div>
       ${imgs}
       ${multi && !revealed ? '<div class="q-hint">多选题：选择所有正确选项后点击「提交答案」</div>' : ''}
-      ${fill && !revealed ? '<div class="q-hint">填空题：不区分大小写，多余空格会被忽略</div>' : ''}
+      ${fill && !revealed ? `<div class="q-hint">填空题：不区分大小写，多余空格会被忽略${q.math ? '；公式答案按数学等价判断' : ''}，可点「手写」直接写</div>` : ''}
+      ${calc && !revealed ? '<div class="q-hint">计算题：写出最终结果即可，按数学等价自动判分（如 \\frac{1}{2} 与 0.5 视为相同）</div>' : ''}
+      ${essay && !revealed ? '<div class="q-hint">解答题：逐行写出解题过程，公式可手写识别；提交后对照参考答案自评</div>' : ''}
       <div class="options">${opts}</div>
       ${feedback}
     </article>`;
@@ -450,9 +559,12 @@ function renderQuestion(q, { index, total, sel = '', revealed = false, fav = fal
 function renderRecite(q, { index, total, fav, hidden, mastered }) {
   const fill = q.type === 'fill';
   const multi = q.type === 'multiple';
-  const opts = fill ? `
+  const typedAns = () => (q.type === 'calc' ? q.answers.map((a) => texSpan(a)).join(' 或 ')
+    : q.type === 'essay' ? `<div class="ref-body">${rich(q.answer, true)}</div>`
+      : q.math ? q.answer.split('|').map((a) => rich(a, true)).join(' 或 ') : esc(q.answer.split('|').join(' 或 ')));
+  const opts = (fill || q.type === 'calc' || q.type === 'essay') ? `
       <div class="fill-wrap ${hidden ? '' : 'correct'}">
-        <div class="fill-input recite-fill">${hidden ? '<span class="muted">答案已遮挡</span>' : esc(q.answer.split('|').join(' 或 '))}</div>
+        <div class="fill-input recite-fill ${q.type === 'essay' ? 'recite-essay' : ''}">${hidden ? '<span class="muted">答案已遮挡</span>' : typedAns()}</div>
       </div>` : q.options.map((text, i) => {
     const k = letter(i);
     const isAns = q.answer.includes(k);
@@ -460,13 +572,13 @@ function renderRecite(q, { index, total, fav, hidden, mastered }) {
     return `
       <div class="opt ${cls} ${multi ? 'multi' : ''}">
         <span class="opt-key">${k}</span>
-        <span class="opt-text">${rich(text)}</span>
+        <span class="opt-text">${rich(text, q.math)}</span>
         <span class="opt-mark">${!hidden && isAns ? icon('check') : ''}</span>
       </div>`;
   }).join('');
   const imgs = q.images?.length ? `<div class="q-images">${q.images.map((src) => `
       <button class="q-img" data-zoom="${esc(src)}" title="点击放大"><img src="${esc(src)}" alt="题目配图" loading="lazy" /></button>`).join('')}</div>` : '';
-  const ansText = q.type === 'judge' ? esc(q.options[q.answer === 'A' ? 0 : 1]) : fill ? esc(q.answer.split('|').join(' 或 ')) : q.answer;
+  const ansText = q.type === 'judge' ? esc(q.options[q.answer === 'A' ? 0 : 1]) : q.type === 'essay' ? '见上方参考解答' : (fill || q.type === 'calc') ? typedAns() : q.answer;
   const foot = hidden
     ? `<button class="reveal-btn" data-reveal>${icon('eye')}<span>显示答案</span><kbd>空格</kbd></button>`
     : `<div class="feedback recite">
@@ -475,7 +587,7 @@ function renderRecite(q, { index, total, fav, hidden, mastered }) {
           <strong>答案</strong>
           <span class="feedback-ans"><b class="recite-ans">${ansText}</b></span>
         </div>
-        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div>${rich(q.analysis)}</div></div>` : ''}
+        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div>${rich(q.analysis, q.math)}</div></div>` : ''}
       </div>`;
   return `
     <article class="q-card zx-frame recite-card ${mastered ? 'is-mastered' : ''}" data-qid="${esc(q.id)}">
@@ -487,7 +599,7 @@ function renderRecite(q, { index, total, fav, hidden, mastered }) {
         <button class="chip-btn ${mastered ? 'on ok' : ''}" data-master title="标记为已掌握 (S)">${icon('check')}<span>${mastered ? '已掌握' : '掌握'}</span></button>
         <button class="chip-btn ${fav ? 'on fav' : ''}" data-fav title="收藏 (F)">${icon('star')}<span>${fav ? '已收藏' : '收藏'}</span></button>
       </div>
-      <div class="q-text">${rich(q.question)}</div>
+      <div class="q-text">${rich(q.question, q.math)}</div>
       ${imgs}
       <div class="options">${opts}</div>
       ${foot}
@@ -557,10 +669,10 @@ function bindSwipe(wrap, { can, move }) {
   wrap.addEventListener('touchcancel', end, { passive: true });
 }
 
-const TYPE_SHORT = { single: '单选', multiple: '多选', judge: '判断', fill: '填空' };
+const TYPE_SHORT = { single: '单选', multiple: '多选', judge: '判断', fill: '填空', calc: '计算', essay: '解答' };
 /** 题型筛选标签：全部 / 单选 / 多选 / 判断（题库只有一种题型时不显示） */
 function typeTabsHTML(bank, base, qtype, href, inline = false) {
-  const kinds = ['single', 'multiple', 'judge', 'fill'].filter((t) => bank.questions.some((q) => q.type === t));
+  const kinds = ALL_TYPES.filter((t) => bank.questions.some((q) => q.type === t));
   if (kinds.length < 2) return '';
   const cnt = (t) => base.filter((q) => q.type === t).length;
   const tab = (t, label, n) => `<a class="tab ${(t || undefined) === qtype ? 'active' : ''} ${n ? '' : 'empty'}" href="${href(t)}">${label} <small>${n}</small></a>`;
@@ -574,7 +686,7 @@ function sheetHTML(items, currentIdx, types = null) {
     <button class="sheet-cell ${it.state} ${i === currentIdx ? 'current' : ''} ${it.flagged ? 'flagged' : ''}" data-goto="${i}">${i + 1}</button>`;
   const kinds = types ? [...new Set(types)] : [];
   if (kinds.length < 2) return items.map(cell).join('');
-  const order = { single: 0, multiple: 1, judge: 2, fill: 3 };
+  const order = { single: 0, multiple: 1, judge: 2, fill: 3, calc: 4, essay: 5 };
   kinds.sort((x, y) => (order[x] ?? 9) - (order[y] ?? 9));
   return kinds.map((t) => {
     const idxs = types.map((tp, i) => (tp === t ? i : -1)).filter((i) => i >= 0);
@@ -595,7 +707,7 @@ function bindKeys(handler) {
 }
 
 function keyToOption(e, q, perm = null) {
-  if (!q.options || q.type === 'fill') return null;
+  if (!q.options?.length || q.type === 'fill' || q.type === 'calc' || q.type === 'essay') return null;
   const k = e.key.toUpperCase();
   let j = -1;
   if (/^[1-9]$/.test(k)) j = Number(k) - 1;
@@ -706,7 +818,9 @@ async function viewPractice(bankId, mode, qtype) {
     return;
   }
 
-  const session = list.map((q) => ({ sel: '', revealed: false, perm: d.settings.shuffleOpts ? makePerm(q) : null }));
+  const session = list.map((q) => ({ sel: '', revealed: false, grade: null, perm: d.settings.shuffleOpts ? makePerm(q) : null }));
+  // 解答题按自评判对错，其余按答案判分
+  const right = (q, x) => (q.type === 'essay' ? x.grade === true : isCorrect(q, x.sel));
   st.typePos ||= {};
   const getPos = () => (qtype ? st.typePos[qtype] || 0 : st.pos);
   const setPos = (s, v) => { if (qtype) { s.typePos ||= {}; s.typePos[qtype] = v; } else s.pos = v; };
@@ -776,24 +890,27 @@ async function viewPractice(bankId, mode, qtype) {
     d = store.load();
     st = store.bankState(d, bankId);
     $('[data-qwrap]').innerHTML = renderQuestion(q, {
-      index: idx, total: list.length, sel: s.sel, revealed: s.revealed, fav: st.fav.includes(q.id), perm: s.perm,
+      index: idx, total: list.length, sel: s.sel, revealed: s.revealed, fav: st.fav.includes(q.id), perm: s.perm, grade: s.grade,
     });
     const primary = $('[data-primary]');
-    if (s.revealed) {
+    if (s.revealed && q.type === 'essay' && s.grade == null) {
+      primary.innerHTML = '请先自评';
+      primary.disabled = true;
+    } else if (s.revealed) {
       primary.innerHTML = idx < list.length - 1 ? `下一题 ${icon('right')}` : '完成练习';
       primary.disabled = false;
     } else {
-      primary.innerHTML = '提交答案';
+      primary.innerHTML = q.type === 'essay' ? '提交，查看参考答案' : '提交答案';
       primary.disabled = !s.sel;
     }
     $('[data-prev]').disabled = idx === 0;
     $('[data-next]').disabled = idx === list.length - 1;
 
-    const doneCount = session.filter((x) => x.revealed).length;
+    const doneCount = session.filter((x, i) => x.revealed && (list[i].type !== 'essay' || x.grade != null)).length;
     $('[data-pbar]').style.width = `${((idx + 1) / list.length) * 100}%`;
     $('[data-ptext]').textContent = `${idx + 1} / ${list.length}`;
     $('[data-sgrid]').innerHTML = sheetHTML(
-      session.map((x, i) => ({ state: x.revealed ? (isCorrect(list[i], x.sel) ? 'correct' : 'wrong') : '' })), idx, list.map((x) => x.type)
+      session.map((x, i) => ({ state: x.revealed && (list[i].type !== 'essay' || x.grade != null) ? (right(list[i], x) ? 'correct' : 'wrong') : '' })), idx, list.map((x) => x.type)
     );
     $('[data-sstats]').innerHTML = `
       <div><b>${doneCount}</b><span>本次已答</span></div>
@@ -823,6 +940,7 @@ async function viewPractice(bankId, mode, qtype) {
   onCleanup(() => app.removeEventListener('keydown', onFillKey));
   function onFillKey(e) {
     if (!e.target.matches('[data-fill]') || e.key !== 'Enter' || e.isComposing) return;
+    if (e.target.matches('textarea') && !(e.ctrlKey || e.metaKey)) return; // 解答题：Enter 换行，Ctrl+Enter 提交
     e.preventDefault();
     submit();
   }
@@ -845,6 +963,7 @@ async function viewPractice(bankId, mode, qtype) {
     const s = session[idx];
     if (s.revealed || !s.sel) return;
     s.revealed = true;
+    if (q.type === 'essay') { render(); $('.feedback')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
     const ok = isCorrect(q, s.sel);
     sessionDone++;
     if (ok) sessionRight++;
@@ -857,6 +976,21 @@ async function viewPractice(bankId, mode, qtype) {
       clearTimeout(autoTimer);
       autoTimer = setTimeout(() => { if (session[idx] === s) move(1); }, 750);
     }
+  }
+
+  /** 解答题自评 */
+  function selfGrade(ok) {
+    const q = list[idx];
+    const s = session[idx];
+    if (q.type !== 'essay' || !s.revealed || s.grade != null) return;
+    s.grade = ok;
+    sessionDone++;
+    if (ok) sessionRight++;
+    d = store.load();
+    store.recordAnswer(d, bankId, q.id, s.sel, ok, { fromWrongBook: mode === 'wrong' });
+    store.save(d);
+    toast(ok ? '已记为答对' : '已加入错题本', ok ? 'success' : 'info', 1200);
+    render();
   }
 
   function move(delta) {
@@ -886,6 +1020,8 @@ async function viewPractice(bankId, mode, qtype) {
     const t = e.target;
     const opt = t.closest('.opt');
     if (opt && !opt.disabled) return choose(opt.dataset.key);
+    const sg = t.closest('[data-self]');
+    if (sg) return selfGrade(sg.dataset.self === '1');
     if (t.closest('[data-primary]')) {
       if (session[idx].revealed) return idx < list.length - 1 ? move(1) : finish();
       return submit();
@@ -913,6 +1049,7 @@ async function viewPractice(bankId, mode, qtype) {
     if (e.key === 'ArrowRight') return move(1);
     if (e.key === 'Enter') {
       e.preventDefault();
+      if (session[idx].revealed && q.type === 'essay' && session[idx].grade == null) return;
       if (session[idx].revealed) return idx < list.length - 1 ? move(1) : finish();
       return submit();
     }
@@ -1123,7 +1260,8 @@ async function viewRecite(bankId, scope = 'all', qtype) {
 const shortDesc = (s = '') => s.replace(/^\s*共\s*\d+\s*题\s*[：:][^，,。；;]*[，,。；;]?\s*/, '').trim();
 // 成绩百分比（旧记录 score 即百分制）
 const pct = (e) => e.percent ?? e.score;
-const EXAM_TYPES = ['single', 'multiple', 'judge', 'fill'];
+// 解答题需要自评，暂不进入模拟考试
+const EXAM_TYPES = ['single', 'multiple', 'judge', 'fill', 'calc'];
 const cfgKey = (bankId) => `qb:exam-cfg:${auth.current()?.username || 'guest'}:${bankId}`;
 // 按题库题型比例把 n 道题分配到各题型（最大余数法）
 function allocate(n, tc) {

@@ -19,6 +19,7 @@
   "scores": {"single": 1, "multiple": 2, "judge": 1},
   "exports": {"docx": "data/exports/hcia-ai.docx", "pdf": "…", "docxSize": 0, "pdfSize": 0},
   "sort": 10,
+  "math": false,          ← 可选：数学题库设为 true，题干/选项/解析中的 $…$ 会渲染成公式
   "questions": [ {"id": 1, "type": "single", "question": "…", "options": ["…"], "answer": "B", "analysis": "…"} ]
 }
 """
@@ -42,13 +43,14 @@ CREATE TABLE IF NOT EXISTS banks (
   image_base  TEXT NOT NULL DEFAULT '',   -- 配图目录，相对 data/banks/
   exam        TEXT NOT NULL DEFAULT '{}', -- JSON: {"count","duration","passScore"}
   scores      TEXT NOT NULL DEFAULT '{}', -- JSON: 各题型分值
-  exports     TEXT                        -- JSON，可空：导出文件信息
+  exports     TEXT,                       -- JSON，可空：导出文件信息
+  meta        TEXT NOT NULL DEFAULT '{}'  -- JSON：题库特性，如 {"math": true} 开启 $…$ 公式渲染
 );
 CREATE TABLE IF NOT EXISTS questions (
   bank_id   TEXT NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
   seq       INTEGER NOT NULL,             -- 题目顺序
   qid       TEXT NOT NULL,                -- 题目 id（发布后勿改）
-  type      TEXT NOT NULL DEFAULT 'single', -- single / multiple / judge / fill
+  type      TEXT NOT NULL DEFAULT 'single', -- single / multiple / judge / fill / calc 计算 / essay 解答
   chapter   TEXT NOT NULL DEFAULT '',
   question  TEXT NOT NULL,
   options   TEXT NOT NULL DEFAULT '[]',   -- JSON 数组
@@ -74,6 +76,9 @@ def connect():
     con = sqlite3.connect(DB)
     con.execute('PRAGMA foreign_keys = ON')
     con.executescript(SCHEMA)
+    # 旧库升级：补 meta 列
+    if 'meta' not in [r[1] for r in con.execute('PRAGMA table_info(banks)')]:
+        con.execute("ALTER TABLE banks ADD COLUMN meta TEXT NOT NULL DEFAULT '{}'")
     return con
 
 
@@ -94,11 +99,12 @@ def import_bank(con, data):
         con.execute('DELETE FROM questions WHERE bank_id=?', (bid,))
         con.execute('DELETE FROM banks WHERE id=?', (bid,))
         con.execute(
-            'INSERT INTO banks(id,sort,title,description,icon,color,image_base,exam,scores,exports) VALUES (?,?,?,?,?,?,?,?,?,?)',
+            'INSERT INTO banks(id,sort,title,description,icon,color,image_base,exam,scores,exports,meta) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
             (bid, int(data.get('sort', 0)), data.get('title', bid), data.get('description', ''),
              data.get('icon', ''), data.get('color', '#4f6bff'), data.get('imageBase', ''),
              dumps(data.get('exam') or {}), dumps(data.get('scores') or {}),
-             dumps(data['exports']) if data.get('exports') else None))
+             dumps(data['exports']) if data.get('exports') else None,
+             dumps({**(data.get('meta') or {}), **({'math': True} if data.get('math') else {})})))
         con.executemany(
             'INSERT INTO questions(bank_id,seq,qid,type,chapter,question,options,answer,analysis,images) VALUES (?,?,?,?,?,?,?,?,?,?)',
             [(bid, i + 1, ids[i], q.get('type', 'single'), q.get('chapter', ''), q.get('question', ''),
@@ -120,6 +126,11 @@ def export_bank(con, bid):
     out['scores'] = json.loads(b['scores'])
     if b['exports']:
         out['exports'] = json.loads(b['exports'])
+    meta = json.loads(b['meta'] or '{}') if 'meta' in b.keys() else {}
+    if meta.pop('math', False):
+        out['math'] = True
+    if meta:
+        out['meta'] = meta
     out['questions'] = []
     for q in con.execute('SELECT * FROM questions WHERE bank_id=? ORDER BY seq', (bid,)):
         item = {'id': int(q['qid']) if q['qid'].isdigit() else q['qid'], 'type': q['type']}
