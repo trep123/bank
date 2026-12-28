@@ -1,6 +1,6 @@
-import * as auth from './auth.js?v=20261228a';
-import * as store from './store.js?v=20261228a';
-import { listBanks, getBank, isCorrect, typeCount, letter } from './bank.js?v=20261228a';
+import * as auth from './auth.js?v=20261228b';
+import * as store from './store.js?v=20261228b';
+import { listBanks, getBank, isCorrect, typeCount, letter, fillAnswers } from './bank.js?v=20261228b';
 import { autoTypeset, renderTex } from './mathtex.js?v=20261228a';
 import { startParticles } from './login-fx.js?v=20261226a';
 import {
@@ -466,10 +466,10 @@ function answerBox(q, sel, revealed, ok) {
   }
   return `
       <div class="fill-wrap ${state} ${revealed ? '' : 'has-ink'}">
-        <input class="fill-input" data-fill ${q.math ? 'data-calc' : ''} type="text" autocomplete="off" spellcheck="false" placeholder="在此输入答案，按 Enter 确认" value="${esc(sel)}" ${revealed ? 'disabled' : ''} />
-        ${revealed ? '' : inkBtn(q.math ? 'math' : 'text')}
+        <input class="fill-input" data-fill ${q.texFill ? 'data-calc' : ''} type="text" autocomplete="off" spellcheck="false" placeholder="${q.texFill ? '输入公式（LaTeX），或点右侧手写' : '在此输入答案，按 Enter 确认'}" value="${esc(sel)}" ${revealed ? 'disabled' : ''} />
+        ${revealed ? '' : inkBtn(q.texFill ? 'math' : 'text')}
       </div>
-      ${q.math && !revealed ? `<div class="calc-preview slim" data-calc-preview>${calcPreview(sel)}</div>` : ''}`;
+      ${q.texFill && !revealed ? `<div class="calc-preview slim" data-calc-preview>${calcPreview(sel)}</div>` : ''}`;
 }
 
 function renderQuestion(q, { index, total, sel = '', revealed = false, fav = false, flagged = false, showFlag = false, showFav = true, recite = false, hidden = false, mastered = false, perm = null, grade = null }) {
@@ -501,7 +501,7 @@ function renderQuestion(q, { index, total, sel = '', revealed = false, fav = fal
   }).join('');
   const imgs = q.images?.length ? `<div class="q-images">${q.images.map((src) => `
       <button class="q-img" data-zoom="${esc(src)}" title="点击放大"><img src="${esc(src)}" alt="题目配图" loading="lazy" /></button>`).join('')}</div>` : '';
-  const showAns = (v) => (q.type === 'judge' ? esc(q.options[v === 'A' ? 0 : 1]) : calc ? texSpan(v) : fill ? (q.math ? rich(v, true) : esc(v)) : toDisp(perm, v));
+  const showAns = (v) => (q.type === 'judge' ? esc(q.options[v === 'A' ? 0 : 1]) : calc ? texSpan(v) : fill ? (q.texFill && !/^\s*\$/.test(v) ? texSpan(v) : q.math ? rich(v, true) : esc(v)) : toDisp(perm, v));
 
   let feedback = '';
   if (revealed && essay) {
@@ -527,7 +527,7 @@ function renderQuestion(q, { index, total, sel = '', revealed = false, fav = fal
         <div class="feedback-head">
           <span class="feedback-ico">${ok ? icon('check') : icon('x')}</span>
           <strong>${ok ? '回答正确' : unanswered ? '未作答' : '回答错误'}</strong>
-          <span class="feedback-ans">正确答案 <b>${calc ? q.answers.map(showAns).join(' 或 ') : fill ? q.answer.split('|').map(showAns).join(' 或 ') : showAns(q.answer)}</b>${sel && !ok && !essay ? `，你的答案 <b>${showAns(sel)}</b>` : ''}</span>
+          <span class="feedback-ans">正确答案 <b>${calc ? q.answers.map(showAns).join(' 或 ') : fill ? fillAnswers(q).slice(0, q.texFill ? 1 : 2).map(showAns).join(' 或 ') : showAns(q.answer)}</b>${sel && !ok && !essay ? `，你的答案 <b>${showAns(sel)}</b>` : ''}</span>
         </div>
         ${perm ? `<div class="perm-note">${icon('shuffle')} 选项已乱序，原题答案为 <b>${esc(q.answer)}</b>${q.analysis ? '，解析中的选项字母按原题顺序' : ''}</div>` : ''}
         ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div>${rich(q.analysis, q.math)}</div></div>` : ''}
@@ -561,7 +561,7 @@ function renderRecite(q, { index, total, fav, hidden, mastered }) {
   const multi = q.type === 'multiple';
   const typedAns = () => (q.type === 'calc' ? q.answers.map((a) => texSpan(a)).join(' 或 ')
     : q.type === 'essay' ? `<div class="ref-body">${rich(q.answer, true)}</div>`
-      : q.math ? q.answer.split('|').map((a) => rich(a, true)).join(' 或 ') : esc(q.answer.split('|').join(' 或 ')));
+      : q.math ? fillAnswers(q).map((a) => rich(a, true)).join(' 或 ') : esc(fillAnswers(q).join(' 或 ')));
   const opts = (fill || q.type === 'calc' || q.type === 'essay') ? `
       <div class="fill-wrap ${hidden ? '' : 'correct'}">
         <div class="fill-input recite-fill ${q.type === 'essay' ? 'recite-essay' : ''}">${hidden ? '<span class="muted">答案已遮挡</span>' : typedAns()}</div>

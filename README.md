@@ -111,7 +111,7 @@ data/
 | `chapter` | 章节，可空 |
 | `question` | 题干，可用反引号写 `行内代码`，`\n` 换行 |
 | `options` | JSON 数组，最多 10 项；判断题可为 `[]`（默认「正确 / 错误」） |
-| `answer` | JSON 值：单选 `"B"`、多选 `"ABD"`、判断 `true`/`false`、填空 `"文本"`（不区分大小写，可用竖线分隔多个可接受答案）；也支持下标数组 `[0,2]` |
+| `answer` | JSON 值：单选 `"B"`、多选 `"ABD"`、判断 `true`/`false`、填空 `"文本"`（不区分大小写，可用竖线分隔多个可接受答案，也可写成数组）；也支持下标数组 `[0,2]` |
 | `analysis` | 解析，可空 |
 | `images` | JSON 数组，配图文件名，如 `["p012_1.jpeg"]` |
 
@@ -170,7 +170,7 @@ python tools/bankdb.py remove <id>               # 删除题库
 { "id": "e1", "type": "essay", "question": "求曲线 $y=x^2$ 在 $(1,1)$ 处的切线方程。", "answer": "$y'=2x$\n$k=2$\n$y=2x-1$", "analysis": "评分要点…" }
 ```
 
-示例题库 `math-demo`（高等数学 · 手写作答示例，8 题）演示了全部题型，不需要时 `python tools/bankdb.py remove math-demo`。手写板源码与构建方式见 `tools/inkpad/README.md`。
+数学类题库示例见 `ss-final`（信号与系统期末综合测试）：单选/填空用 `$…$` 写公式，公式型填空的 `answer` 用数组列出等价写法（如 `["$|F_n|$"]`，答案里含 `|` 时必须用数组），简答与多问计算题用 `essay`。手写板源码与构建方式见 `tools/inkpad/README.md`。
 
 ## 📁 目录结构
 

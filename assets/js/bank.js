@@ -98,8 +98,14 @@ function normalize(bank) {
     let answer;
     let answers;
     if (type === 'fill') {
+      // 填空：字符串（| 分隔多个可接受答案）或数组（答案本身含 | 时用数组，如 $|F_n|$）
       options = [];
-      answer = String(q.answer ?? '').trim();
+      if (Array.isArray(q.answer)) {
+        answers = q.answer.map((x) => String(x ?? '').trim()).filter(Boolean);
+        answer = answers[0] || '';
+      } else {
+        answer = String(q.answer ?? '').trim();
+      }
     } else if (type === 'calc') {
       // 计算题：答案为 LaTeX 字符串或多个可接受答案的数组，按数学等价判分
       options = [];
@@ -124,6 +130,8 @@ function normalize(bank) {
       type,
       math: !!bank.math || type === 'calc' || type === 'essay',
       ...(answers ? { answers } : {}),
+      // 公式型填空：答案用 $…$ 包裹，作答框显示公式预览、手写默认公式模式
+      ...(type === 'fill' ? { texFill: (answers || String(q.answer ?? '').split('|')).some((a) => /^\s*\$/.test(String(a))) } : {}),
       chapter: q.chapter || '',
       question: q.question || '',
       options,
@@ -139,6 +147,8 @@ function normalize(bank) {
 }
 
 export const letter = (i) => LETTERS[i];
+/** 填空题的全部可接受答案 */
+export const fillAnswers = (q) => q.answers || String(q.answer).split('|');
 
 /** 判断作答是否正确，choice 为字母串，如 "AC" */
 const normFill = (s) => String(s).normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -147,7 +157,7 @@ export function isCorrect(q, choice) {
   if (!choice) return false;
   if (q.type === 'fill') {
     // 允许用 | 分隔多个可接受答案；数学题库的填空同时按数学等价判断
-    return q.answer.split('|').some((a) => normFill(a) === normFill(choice) || (q.math && texEqual(a, choice)));
+    return fillAnswers(q).some((a) => normFill(a) === normFill(choice) || (q.math && texEqual(a, choice)));
   }
   if (q.type === 'calc') return (q.answers || [q.answer]).some((a) => texEqual(a, choice));
   if (q.type === 'essay') return false; // 解答题靠自评
