@@ -120,12 +120,6 @@ body.zx-body{background:#080e18}
   transition:transform .45s cubic-bezier(.2,.9,.25,1.2),opacity .35s,filter .35s;
   animation:zxFeatIn .7s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.35s + var(--i,0) * .12s)
 }
-.zx-login .zx-features li::before{
-  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(160px circle at var(--mx) var(--my),#75ebdf26,transparent 70%),linear-gradient(135deg,#132836f2,#0d1b27f2);
-  border:1px solid #75ebdf55;box-shadow:0 18px 38px -14px #000c,0 0 0 1px #75ebdf14,0 0 26px -6px #75ebdf55;
-  opacity:0;transform:translateZ(-1px) scale(.96);transition:opacity .35s,transform .45s cubic-bezier(.2,.9,.25,1.2)
-}
 .zx-login .zx-features li::after{ /* 左侧高亮竖线 */
   content:"";position:absolute;left:0;top:22%;bottom:22%;width:2px;border-radius:2px;background:var(--accent);
   box-shadow:0 0 10px var(--accent);transform:scaleY(0) translateZ(2px);transition:transform .4s cubic-bezier(.2,.9,.25,1.2)
@@ -137,13 +131,12 @@ body.zx-body{background:#080e18}
   transform:translateZ(46px) translateX(8px) rotateX(var(--rx)) rotateY(var(--ry));z-index:2;
   transition:transform .3s cubic-bezier(.2,.9,.25,1.15),opacity .35s,filter .35s
 }
-.zx-login .zx-features li:hover::before,.zx-login .zx-features li:focus-visible::before{opacity:1;transform:translateZ(-1px) scale(1)}
 .zx-login .zx-features li:hover::after,.zx-login .zx-features li:focus-visible::after{transform:scaleY(1) translateZ(2px)}
 .zx-login .zx-features li:hover b,.zx-login .zx-features li:focus-visible b{
-  transform:translateZ(34px) scale(1.55);opacity:1;text-shadow:0 0 12px #75ebdfaa,0 6px 14px #000a
+  transform:translateZ(34px) scale(1.55);opacity:1;text-shadow:0 0 12px #75ebdfaa,0 8px 16px #000c
 }
 .zx-login .zx-features li:hover > div,.zx-login .zx-features li:focus-visible > div{transform:translateZ(18px)}
-.zx-login .zx-features li:hover strong,.zx-login .zx-features li:focus-visible strong{color:#fff;text-shadow:0 0 14px #75ebdf66}
+.zx-login .zx-features li:hover strong,.zx-login .zx-features li:focus-visible strong{color:#fff;text-shadow:0 0 14px #75ebdf66,0 10px 18px #000d}
 .zx-login .zx-features li:hover span,.zx-login .zx-features li:focus-visible span{color:#b9ccd5}
 /* 其余条目退后变暗，突出当前项 */
 .zx-login .zx-features:hover li:not(:hover),.zx-login .zx-features:has(li:focus-visible) li:not(:focus-visible):not(:hover){
