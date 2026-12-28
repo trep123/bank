@@ -200,10 +200,10 @@ async function viewLogin() {
           <cite>— 陆游 ·《冬夜读书示子聿》</cite>
           <p>以题为径，以思为灯。<br>让每一次练习，都成为认知的进阶。</p>
           <ol class="zx-features">
-            <li><b>01</b><div><strong>顺序 · 随机练习</strong><span>作答即判，即时呈现答案与解析</span></div></li>
-            <li><b>02</b><div><strong>模拟考试</strong><span>自定义题量与时长，倒计时自动交卷</span></div></li>
-            <li><b>03</b><div><strong>错题本 · 收藏</strong><span>答错自动收录，答对自动移出</span></div></li>
-            <li><b>04</b><div><strong>背题模式</strong><span>遮挡自测，标记掌握，按题型专项</span></div></li>
+            <li tabindex="0" style="--i:0"><b>01</b><div><strong>顺序 · 随机练习</strong><span>作答即判，即时呈现答案与解析</span></div></li>
+            <li tabindex="0" style="--i:1"><b>02</b><div><strong>模拟考试</strong><span>自定义题量与时长，倒计时自动交卷</span></div></li>
+            <li tabindex="0" style="--i:2"><b>03</b><div><strong>错题本 · 收藏</strong><span>答错自动收录，答对自动移出</span></div></li>
+            <li tabindex="0" style="--i:3"><b>04</b><div><strong>背题模式</strong><span>遮挡自测，标记掌握，按题型专项</span></div></li>
           </ol>
           <div class="num">01 / KNOWLEDGE INTO ACTION</div>
         </aside>
@@ -241,6 +241,24 @@ async function viewLogin() {
   </div>`;
 
   onCleanup(startParticles($('#particles'), $('#motion'), $('#shape')));
+  // 01–04 特性条：跟随鼠标的 3D 倾斜
+  const feats = $('.zx-features');
+  if (feats && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const tilt = (e) => {
+      const li = e.target.closest('li');
+      if (!li) return;
+      const r = li.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      li.style.setProperty('--ry', `${(x * 14).toFixed(2)}deg`);
+      li.style.setProperty('--rx', `${(-y * 18).toFixed(2)}deg`);
+      li.style.setProperty('--mx', `${((x + 0.5) * 100).toFixed(1)}%`);
+      li.style.setProperty('--my', `${((y + 0.5) * 100).toFixed(1)}%`);
+    };
+    const reset = (e) => { const li = e.target.closest('li'); if (li) ['--rx', '--ry'].forEach((k) => li.style.removeProperty(k)); };
+    feats.addEventListener('pointermove', tilt);
+    feats.addEventListener('pointerout', reset);
+  }
 
   const form = $('#login-form');
   const pw = $('#password');

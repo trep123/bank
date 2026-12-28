@@ -110,3 +110,44 @@ body.zx-body{background:#080e18}
 .zx-login .zx-features strong{display:block;font-size:13px;font-weight:500;color:#d4e3e7;letter-spacing:.06em}
 .zx-login .zx-features span{display:block;font-size:11px;color:#8ea3ae;line-height:1.7;letter-spacing:.04em;margin-top:2px}
 @media(max-width:1050px){.zx-login .zx-features{display:none}}
+
+/* 01–04 特性条：入场 + 悬停 3D 凸显 */
+.zx-login .zx-features{perspective:720px;perspective-origin:30% 50%;gap:10px;margin-top:22px}
+.zx-login .zx-features li{
+  --rx:0deg;--ry:0deg;--mx:50%;--my:50%;
+  position:relative;padding:9px 12px 9px 10px;margin-left:-10px;border-radius:12px;cursor:default;outline:none;
+  transform-style:preserve-3d;transform:translateZ(0);
+  transition:transform .45s cubic-bezier(.2,.9,.25,1.2),opacity .35s,filter .35s;
+  animation:zxFeatIn .7s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.35s + var(--i,0) * .12s)
+}
+.zx-login .zx-features li::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(160px circle at var(--mx) var(--my),#75ebdf26,transparent 70%),linear-gradient(135deg,#132836f2,#0d1b27f2);
+  border:1px solid #75ebdf55;box-shadow:0 18px 38px -14px #000c,0 0 0 1px #75ebdf14,0 0 26px -6px #75ebdf55;
+  opacity:0;transform:translateZ(-1px) scale(.96);transition:opacity .35s,transform .45s cubic-bezier(.2,.9,.25,1.2)
+}
+.zx-login .zx-features li::after{ /* 左侧高亮竖线 */
+  content:"";position:absolute;left:0;top:22%;bottom:22%;width:2px;border-radius:2px;background:var(--accent);
+  box-shadow:0 0 10px var(--accent);transform:scaleY(0) translateZ(2px);transition:transform .4s cubic-bezier(.2,.9,.25,1.2)
+}
+.zx-login .zx-features li > *{position:relative;transform:translateZ(0);transition:transform .45s cubic-bezier(.2,.9,.25,1.2),color .3s,text-shadow .3s}
+.zx-login .zx-features b{transition:transform .45s cubic-bezier(.2,.9,.25,1.2),color .3s,text-shadow .3s,opacity .3s}
+/* 悬停 / 键盘聚焦：整条向前凸起并随鼠标倾斜，编号与标题分层更靠前 */
+.zx-login .zx-features li:hover,.zx-login .zx-features li:focus-visible{
+  transform:translateZ(46px) translateX(8px) rotateX(var(--rx)) rotateY(var(--ry));z-index:2;
+  transition:transform .3s cubic-bezier(.2,.9,.25,1.15),opacity .35s,filter .35s
+}
+.zx-login .zx-features li:hover::before,.zx-login .zx-features li:focus-visible::before{opacity:1;transform:translateZ(-1px) scale(1)}
+.zx-login .zx-features li:hover::after,.zx-login .zx-features li:focus-visible::after{transform:scaleY(1) translateZ(2px)}
+.zx-login .zx-features li:hover b,.zx-login .zx-features li:focus-visible b{
+  transform:translateZ(34px) scale(1.55);opacity:1;text-shadow:0 0 12px #75ebdfaa,0 6px 14px #000a
+}
+.zx-login .zx-features li:hover > div,.zx-login .zx-features li:focus-visible > div{transform:translateZ(18px)}
+.zx-login .zx-features li:hover strong,.zx-login .zx-features li:focus-visible strong{color:#fff;text-shadow:0 0 14px #75ebdf66}
+.zx-login .zx-features li:hover span,.zx-login .zx-features li:focus-visible span{color:#b9ccd5}
+/* 其余条目退后变暗，突出当前项 */
+.zx-login .zx-features:hover li:not(:hover),.zx-login .zx-features:has(li:focus-visible) li:not(:focus-visible):not(:hover){
+  opacity:.42;filter:blur(.6px);transform:translateZ(-18px)
+}
+@keyframes zxFeatIn{from{opacity:0;transform:translateX(-14px) rotateY(18deg) translateZ(-30px)}to{opacity:1;transform:translateZ(0)}}
+@media(prefers-reduced-motion:reduce){.zx-login .zx-features li:hover,.zx-login .zx-features li:focus-visible{transform:none}}
