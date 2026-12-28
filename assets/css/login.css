@@ -111,36 +111,30 @@ body.zx-body{background:#080e18}
 .zx-login .zx-features span{display:block;font-size:11px;color:#8ea3ae;line-height:1.7;letter-spacing:.04em;margin-top:2px}
 @media(max-width:1050px){.zx-login .zx-features{display:none}}
 
-/* 01–04 特性条：入场 + 悬停 3D 凸显 */
+/* 01–04 特性条：入场 + 悬停 3D 凸显（变换由 JS 逐帧驱动 CSS 变量，只走合成层，不触发重绘） */
 .zx-login .zx-features{perspective:720px;perspective-origin:30% 50%;gap:10px;margin-top:22px}
 .zx-login .zx-features li{
-  --rx:0deg;--ry:0deg;--mx:50%;--my:50%;
-  position:relative;padding:9px 12px 9px 10px;margin-left:-10px;border-radius:12px;cursor:default;outline:none;
-  transform-style:preserve-3d;transform:translateZ(0);
-  transition:transform .45s cubic-bezier(.2,.9,.25,1.2),opacity .35s,filter .35s;
+  --p:0;--d:0;--rx:0deg;--ry:0deg;
+  position:relative;padding:9px 12px 9px 10px;margin-left:-10px;cursor:default;outline:none;
+  transform-style:preserve-3d;will-change:transform,opacity;backface-visibility:hidden;
+  transform:translate3d(calc(var(--p) * 8px),0,calc(var(--p) * 46px - var(--d) * 18px)) rotateX(var(--rx)) rotateY(var(--ry));
+  opacity:calc(1 - var(--d) * .58);
   animation:zxFeatIn .7s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.35s + var(--i,0) * .12s)
 }
-.zx-login .zx-features li::after{ /* 左侧高亮竖线 */
+.zx-login .zx-features li::after{
   content:"";position:absolute;left:0;top:22%;bottom:22%;width:2px;border-radius:2px;background:var(--accent);
-  box-shadow:0 0 10px var(--accent);transform:scaleY(0) translateZ(2px);transition:transform .4s cubic-bezier(.2,.9,.25,1.2)
+  box-shadow:0 0 10px var(--accent);transform:translateZ(2px) scaleY(var(--p));will-change:transform
 }
-.zx-login .zx-features li > *{position:relative;transform:translateZ(0);transition:transform .45s cubic-bezier(.2,.9,.25,1.2),color .3s,text-shadow .3s}
-.zx-login .zx-features b{transition:transform .45s cubic-bezier(.2,.9,.25,1.2),color .3s,text-shadow .3s,opacity .3s}
-/* 悬停 / 键盘聚焦：整条向前凸起并随鼠标倾斜，编号与标题分层更靠前 */
-.zx-login .zx-features li:hover,.zx-login .zx-features li:focus-visible{
-  transform:translateZ(46px) translateX(8px) rotateX(var(--rx)) rotateY(var(--ry));z-index:2;
-  transition:transform .3s cubic-bezier(.2,.9,.25,1.15),opacity .35s,filter .35s
+.zx-login .zx-features li > div{transform:translateZ(calc(var(--p) * 18px));will-change:transform}
+.zx-login .zx-features b{
+  position:relative;display:inline-block;transform-origin:left center;will-change:transform;
+  transform:translateZ(calc(var(--p) * 34px)) scale(calc(1 + var(--p) * .45));opacity:calc(.85 + var(--p) * .15)
 }
-.zx-login .zx-features li:hover::after,.zx-login .zx-features li:focus-visible::after{transform:scaleY(1) translateZ(2px)}
-.zx-login .zx-features li:hover b,.zx-login .zx-features li:focus-visible b{
-  transform:translateZ(34px) scale(1.55);opacity:1;text-shadow:0 0 12px #75ebdfaa,0 8px 16px #000c
+.zx-login .zx-features b::before{ /* 发光层：模糊只栅格化一次，之后只改透明度 */
+  content:attr(data-n);position:absolute;inset:0;padding-top:inherit;color:var(--accent);filter:blur(5px);
+  opacity:var(--p);will-change:opacity;pointer-events:none
 }
-.zx-login .zx-features li:hover > div,.zx-login .zx-features li:focus-visible > div{transform:translateZ(18px)}
-.zx-login .zx-features li:hover strong,.zx-login .zx-features li:focus-visible strong{color:#fff;text-shadow:0 0 14px #75ebdf66,0 10px 18px #000d}
-.zx-login .zx-features li:hover span,.zx-login .zx-features li:focus-visible span{color:#b9ccd5}
-/* 其余条目退后变暗，突出当前项 */
-.zx-login .zx-features:hover li:not(:hover),.zx-login .zx-features:has(li:focus-visible) li:not(:focus-visible):not(:hover){
-  opacity:.42;filter:blur(.6px);transform:translateZ(-18px)
-}
-@keyframes zxFeatIn{from{opacity:0;transform:translateX(-14px) rotateY(18deg) translateZ(-30px)}to{opacity:1;transform:translateZ(0)}}
-@media(prefers-reduced-motion:reduce){.zx-login .zx-features li:hover,.zx-login .zx-features li:focus-visible{transform:none}}
+.zx-login .zx-features strong,.zx-login .zx-features span{transition:color .3s}
+.zx-login .zx-features li.on strong{color:#fff}
+.zx-login .zx-features li.on span{color:#b9ccd5}
+@keyframes zxFeatIn{from{opacity:0;transform:translate3d(-14px,0,-30px) rotateY(18deg)}to{opacity:1;transform:translate3d(0,0,0)}}

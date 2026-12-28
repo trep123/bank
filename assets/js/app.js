@@ -241,23 +241,51 @@ async function viewLogin() {
   </div>`;
 
   onCleanup(startParticles($('#particles'), $('#motion'), $('#shape')));
-  // 01–04 特性条：跟随鼠标的 3D 倾斜
+  // 01–04 特性条：悬停 3D 凸显。目标值由指针决定，requestAnimationFrame 里用指数平滑逼近，
+  // 只写 CSS 变量（transform / opacity），全部在合成层完成，避免 transition 追赶导致的卡顿
   const feats = $('.zx-features');
   if (feats && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const tilt = (e) => {
-      const li = e.target.closest('li');
-      if (!li) return;
-      const r = li.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      li.style.setProperty('--ry', `${(x * 14).toFixed(2)}deg`);
-      li.style.setProperty('--rx', `${(-y * 18).toFixed(2)}deg`);
-      li.style.setProperty('--mx', `${((x + 0.5) * 100).toFixed(1)}%`);
-      li.style.setProperty('--my', `${((y + 0.5) * 100).toFixed(1)}%`);
+    const items = [...feats.children].map((el) => {
+      el.querySelector('b')?.setAttribute('data-n', el.querySelector('b').textContent);
+      return { el, p: 0, d: 0, rx: 0, ry: 0, tp: 0, td: 0, trx: 0, try: 0 };
+    });
+    let active = null, raf = 0, last = 0;
+    const setActive = (it) => {
+      active = it;
+      items.forEach((o) => { o.tp = o === it ? 1 : 0; o.td = it && o !== it ? 1 : 0; if (o !== it) { o.trx = 0; o.try = 0; } o.el.classList.toggle('on', o === it); });
+      kick();
     };
-    const reset = (e) => { const li = e.target.closest('li'); if (li) ['--rx', '--ry'].forEach((k) => li.style.removeProperty(k)); };
-    feats.addEventListener('pointermove', tilt);
-    feats.addEventListener('pointerout', reset);
+    const step = (t) => {
+      const dt = Math.min(0.05, (t - (last || t)) / 1000 || 0.016); last = t;
+      const k = 1 - Math.exp(-dt * 11);
+      let moving = false;
+      for (const o of items) {
+        for (const [c, g] of [['p', 'tp'], ['d', 'td'], ['rx', 'trx'], ['ry', 'try']]) {
+          const diff = o[g] - o[c];
+          if (Math.abs(diff) > 0.001) { o[c] += diff * k; moving = true; } else o[c] = o[g];
+        }
+        const st = o.el.style;
+        st.setProperty('--p', o.p.toFixed(4)); st.setProperty('--d', o.d.toFixed(4));
+        st.setProperty('--rx', `${o.rx.toFixed(3)}deg`); st.setProperty('--ry', `${o.ry.toFixed(3)}deg`);
+      }
+      raf = moving ? requestAnimationFrame(step) : 0;
+      if (!moving) last = 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+    feats.addEventListener('pointermove', (e) => {
+      const li = e.target.closest('li');
+      const it = items.find((o) => o.el === li);
+      if (!it) return;
+      if (active !== it) setActive(it);
+      const r = li.getBoundingClientRect();
+      it.try = ((e.clientX - r.left) / r.width - 0.5) * 14;
+      it.trx = -((e.clientY - r.top) / r.height - 0.5) * 18;
+      kick();
+    });
+    feats.addEventListener('pointerleave', () => setActive(null));
+    feats.addEventListener('focusin', (e) => setActive(items.find((o) => o.el === e.target) || null));
+    feats.addEventListener('focusout', () => setActive(null));
+    onCleanup(() => cancelAnimationFrame(raf));
   }
 
   const form = $('#login-form');
