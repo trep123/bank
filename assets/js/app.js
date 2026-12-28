@@ -304,7 +304,7 @@ async function viewLogin() {
   });
   $('#forgot').addEventListener('click', () => {
     say('');
-    status.innerHTML = '账号由管理员统一分配，忘记密码请<a class="admin-mail" href="mailto:cetrp@0x-z.cn?subject=%E7%9F%A5%E5%BA%8F%E9%A2%98%E5%BA%93%20%C2%B7%20%E9%87%8D%E7%BD%AE%E5%AF%86%E7%A0%81" title="cetrp@0x-z.cn">联系管理员</a>重置：<a class="admin-mail nowrap" href="mailto:cetrp@0x-z.cn">cetrp@0x-z.cn</a>';
+    status.innerHTML = '账号由管理员统一分配，忘记密码请<a class="admin-mail" href="mailto:cetrp@0x-z.cn?subject=%E7%9F%A5%E5%BA%8F%E9%A2%98%E5%BA%93%20%C2%B7%20%E9%87%8D%E7%BD%AE%E5%AF%86%E7%A0%81" title="cetrp@0x-z.cn">联系管理员</a>重置。';
   });
   $('#help').addEventListener('click', () => say('请输入管理员分配的账号和密码。勾选「7 天内自动登录」后，本设备 7 天内无需再次登录。'));
 
