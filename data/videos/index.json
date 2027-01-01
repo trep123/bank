@@ -3,7 +3,7 @@
   {
    "title": "第1章 信号与系统基本概念",
    "short": "第1章 基本概念",
-   "file": "data/videos/ss-final/ch1.mp4",
+   "file": "data/videos/ss-final/ch1.mp4?v=2",
    "duration": 1208,
    "toc": [
     {
@@ -119,7 +119,7 @@
   {
    "title": "第2章 连续系统时域分析",
    "short": "第2章 时域分析",
-   "file": "data/videos/ss-final/ch2.mp4",
+   "file": "data/videos/ss-final/ch2.mp4?v=2",
    "duration": 1220,
    "toc": [
     {
@@ -275,7 +275,7 @@
   {
    "title": "第3章 傅里叶分析与抽样",
    "short": "第3章 傅里叶分析",
-   "file": "data/videos/ss-final/ch3.mp4",
+   "file": "data/videos/ss-final/ch3.mp4?v=2",
    "duration": 1201,
    "toc": [
     {
@@ -447,7 +447,7 @@
   {
    "title": "第4章 拉普拉斯变换与s域分析",
    "short": "第4章 拉氏变换",
-   "file": "data/videos/ss-final/ch4.mp4",
+   "file": "data/videos/ss-final/ch4.mp4?v=2",
    "duration": 1218,
    "toc": [
     {
