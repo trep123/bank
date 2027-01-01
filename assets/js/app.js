@@ -5,8 +5,8 @@ import { autoTypeset, renderTex } from './mathtex.js?v=20261228a';
 import './texinput.js?v=20261228c';
 import { startParticles } from './login-fx.js?v=20261226a';
 import {
-  $, $$, esc, rich, texSpan, shuffle, fmtTime, fmtDuration, fmtDate, uid, toast, confirmDialog, icon, TYPE_LABEL,
-} from './utils.js?v=20261228a';
+  $, $$, esc, rich, richParas, texSpan, shuffle, fmtTime, fmtDuration, fmtDate, uid, toast, confirmDialog, icon, TYPE_LABEL,
+} from './utils.js?v=20270102a';
 
 const app = $('#app');
 const ALL_TYPES = ['single', 'multiple', 'judge', 'fill', 'calc', 'essay'];
@@ -567,12 +567,12 @@ function renderQuestion(q, { index, total, sel = '', revealed = false, fav = fal
           <span class="feedback-ico">${g === true ? icon('check') : g === false ? icon('x') : icon('edit')}</span>
           <strong>${g === true ? '自评：答对' : g === false ? '自评：未答对' : '对照参考答案，给自己判分'}</strong>
         </div>
-        <div class="ref-answer"><div class="analysis-title">参考答案</div><div class="ref-body">${rich(q.answer, true)}</div></div>
+        <div class="ref-answer"><div class="analysis-title">参考答案</div><div class="ref-body">${richParas(q.answer, true)}</div></div>
         ${g == null ? `<div class="self-grade">
           <button class="btn btn-ok-soft" data-self="1">${icon('check')}<span>我答对了</span></button>
           <button class="btn btn-bad-soft" data-self="0">${icon('x')}<span>没答对，加入错题</span></button>
         </div>` : ''}
-        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div>${rich(q.analysis, true)}</div></div>` : ''}
+        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div class="analysis-body">${richParas(q.analysis, true)}</div></div>` : ''}
       </div>`;
   } else if (revealed) {
     const ok = isCorrect(q, sel);
@@ -585,7 +585,7 @@ function renderQuestion(q, { index, total, sel = '', revealed = false, fav = fal
           <span class="feedback-ans">正确答案 <b>${calc ? q.answers.map(showAns).join(' 或 ') : fill ? fillAnswers(q).slice(0, q.texFill ? 1 : 2).map(showAns).join(' 或 ') : showAns(q.answer)}</b>${sel && !ok && !essay ? `，你的答案 <b>${showAns(sel)}</b>` : ''}</span>
         </div>
         ${perm ? `<div class="perm-note">${icon('shuffle')} 选项已乱序，原题答案为 <b>${esc(q.answer)}</b>${q.analysis ? '，解析中的选项字母按原题顺序' : ''}</div>` : ''}
-        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div>${rich(q.analysis, q.math)}</div></div>` : ''}
+        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div class="analysis-body">${richParas(q.analysis, q.math)}</div></div>` : ''}
       </div>`;
   }
 
@@ -611,38 +611,62 @@ function renderQuestion(q, { index, total, sel = '', revealed = false, fav = fal
 }
 
 /** 背题模式：直接展示正确答案与解析（可遮挡） */
+/** 去掉 $ 与空白后比较，用于合并显示上完全相同的写法（如 $3$ 与 3） */
+const ansKey = (a) => String(a).replace(/\$/g, '').replace(/\\[dt]frac/g, '\\frac').replace(/\s+/g, '').toLowerCase();
+function uniqAnswers(list) {
+  const seen = new Set();
+  return list.filter((a) => { const k = ansKey(a); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+}
+function reciteAnswerHTML(q) {
+  const math = !!q.math;
+  const show = (a) => (q.type === 'calc' || (q.texFill && !/^\s*\$/.test(a)) ? texSpan(a) : math ? rich(a, true) : esc(a));
+  // 主答案若整体是一个公式，用 \displaystyle 放大（分数等不再挤成小字）
+  const showMain = (a) => {
+    const m = String(a).trim().match(/^\$([^$]+)\$$/);
+    const tex = m ? m[1] : (q.type === 'calc' || (q.texFill && !/\$/.test(a))) ? String(a) : null;
+    return tex != null ? texSpan(`\\displaystyle ${tex}`) : show(a);
+  };
+  if (q.type === 'essay') return `<div class="ra-essay">${richParas(q.answer, true)}</div>`;
+  const all = uniqAnswers(q.type === 'calc' ? (q.answers || [q.answer]) : fillAnswers(q));
+  const [main, ...alts] = all;
+  // 非公式的多空填空（空格分隔），逐空编号显示
+  const blanks = !math && q.type === 'fill' && /\S\s+\S/.test(main) ? main.trim().split(/\s+/) : null;
+  const mainHTML = blanks
+    ? `<div class="ra-blanks">${blanks.map((x, i) => `<span class="ra-blank"><i>${i + 1}</i>${esc(x)}</span>`).join('')}</div>`
+    : `<div class="ra-main">${showMain(main)}</div>`;
+  const altHTML = alts.length ? `
+      <div class="ra-alts"><span class="ra-alts-label">也可写作</span><div class="ra-chips">${alts.map((a) => `<span class="ra-chip">${show(a)}</span>`).join('')}</div></div>` : '';
+  return mainHTML + altHTML;
+}
 function renderRecite(q, { index, total, fav, hidden, mastered }) {
-  const fill = q.type === 'fill';
   const multi = q.type === 'multiple';
-  const typedAns = () => (q.type === 'calc' ? q.answers.map((a) => texSpan(a)).join(' 或 ')
-    : q.type === 'essay' ? `<div class="ref-body">${rich(q.answer, true)}</div>`
-      : q.math ? fillAnswers(q).map((a) => rich(a, true)).join(' 或 ') : esc(fillAnswers(q).join(' 或 ')));
-  const opts = (fill || q.type === 'calc' || q.type === 'essay') ? `
-      <div class="fill-wrap ${hidden ? '' : 'correct'}">
-        <div class="fill-input recite-fill ${q.type === 'essay' ? 'recite-essay' : ''}">${hidden ? '<span class="muted">答案已遮挡</span>' : typedAns()}</div>
-      </div>` : q.options.map((text, i) => {
-    const k = letter(i);
-    const isAns = q.answer.includes(k);
-    const cls = hidden ? '' : isAns ? 'correct' : 'dim';
-    return `
+  const typed = q.type === 'fill' || q.type === 'calc' || q.type === 'essay';
+  const opts = typed
+    ? ''
+    : q.options.map((text, i) => {
+      const k = letter(i);
+      const isAns = q.answer.includes(k);
+      const cls = hidden ? '' : isAns ? 'correct' : 'dim';
+      return `
       <div class="opt ${cls} ${multi ? 'multi' : ''}">
         <span class="opt-key">${k}</span>
         <span class="opt-text">${rich(text, q.math)}</span>
         <span class="opt-mark">${!hidden && isAns ? icon('check') : ''}</span>
       </div>`;
-  }).join('');
+    }).join('');
   const imgs = q.images?.length ? `<div class="q-images">${q.images.map((src) => `
       <button class="q-img" data-zoom="${esc(src)}" title="点击放大"><img src="${esc(src)}" alt="题目配图" loading="lazy" /></button>`).join('')}</div>` : '';
-  const ansText = q.type === 'judge' ? esc(q.options[q.answer === 'A' ? 0 : 1]) : q.type === 'essay' ? '见上方参考解答' : (fill || q.type === 'calc') ? typedAns() : q.answer;
+  const choiceAns = q.type === 'judge' ? esc(q.options[q.answer === 'A' ? 0 : 1]) : esc(q.answer);
   const foot = hidden
     ? `<button class="reveal-btn" data-reveal>${icon('eye')}<span>显示答案</span><kbd>空格</kbd></button>`
-    : `<div class="feedback recite">
+    : `<div class="feedback recite ${typed ? 'recite-typed' : ''}">
         <div class="feedback-head">
           <span class="feedback-ico">${icon('book')}</span>
-          <strong>答案</strong>
-          <span class="feedback-ans"><b class="recite-ans">${ansText}</b></span>
+          <strong>${q.type === 'essay' ? '参考答案' : '答案'}</strong>
+          ${typed ? '' : `<span class="feedback-ans"><b class="recite-ans">${choiceAns}</b></span>`}
         </div>
-        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div>${rich(q.analysis, q.math)}</div></div>` : ''}
+        ${typed ? `<div class="recite-answer">${reciteAnswerHTML(q)}</div>` : ''}
+        ${q.analysis ? `<div class="analysis"><div class="analysis-title">解析</div><div class="analysis-body">${richParas(q.analysis, q.math)}</div></div>` : ''}
       </div>`;
   return `
     <article class="q-card zx-frame recite-card ${mastered ? 'is-mastered' : ''}" data-qid="${esc(q.id)}">
@@ -656,7 +680,7 @@ function renderRecite(q, { index, total, fav, hidden, mastered }) {
       </div>
       <div class="q-text">${rich(q.question, q.math)}</div>
       ${imgs}
-      <div class="options">${opts}</div>
+      ${opts ? `<div class="options">${opts}</div>` : ''}
       ${foot}
     </article>`;
 }

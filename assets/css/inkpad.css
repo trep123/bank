@@ -309,3 +309,36 @@ body.inkpad-open { overflow: hidden; }
   .tex-tip { display: none; }
   .texkit-grid { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); max-height: 180px; }
 }
+
+/* ---------- 背题模式答案排版（2027-01） ---------- */
+.nobr { white-space: nowrap; }
+.para { margin: 0; }
+.para + .para { margin-top: .55em; }
+.para.step { display: grid; grid-template-columns: auto 1fr; column-gap: .5em; align-items: baseline; }
+.step-no { color: var(--primary); font-weight: 700; font-family: var(--mono); font-size: .92em; min-width: 1.4em; }
+.step-body { min-width: 0; }
+.para .tex-block, .step-body .tex-block { text-align: left; margin: 4px 0; }
+.analysis-body { overflow-wrap: anywhere; }
+.analysis-body .katex, .ref-body .katex, .recite-answer .katex { overflow-wrap: normal; }
+
+.recite-blank { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 1.5px dashed var(--border); border-radius: var(--radius-sm); color: var(--muted); font-size: 14px; }
+.recite-blank svg { width: 18px; height: 18px; flex: none; }
+
+.recite-answer { padding: 14px 16px 16px; background: var(--surface); }
+.ra-main { font-size: 18px; font-weight: 700; color: var(--success); line-height: 1.6; overflow-x: auto; overflow-y: hidden; overflow-wrap: anywhere; }
+.ra-main .tex .katex { font-size: 1.15em; }
+.ra-blanks { display: flex; flex-wrap: wrap; gap: 8px; }
+.ra-blank { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; background: var(--success-soft); color: var(--success); font-weight: 700; font-size: 15.5px; }
+.ra-blank i { font-style: normal; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--success); color: var(--surface); font: 700 12px var(--mono); }
+.ra-alts { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.ra-alts-label { display: block; font: 600 11px var(--mono); letter-spacing: .12em; color: var(--muted); margin-bottom: 8px; }
+.ra-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.ra-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2, transparent); color: var(--text-2); font-size: 13.5px; line-height: 1.5; overflow-x: auto; }
+.ra-essay { font-size: 15px; line-height: 1.85; color: var(--text); }
+.ra-essay .para.step .step-no { color: var(--success); }
+.feedback.recite-typed .feedback-head { padding-bottom: 10px; }
+@media (max-width: 640px) {
+  .recite-answer { padding: 12px 14px 14px; }
+  .ra-main { font-size: 17px; }
+  .ra-essay { font-size: 14.5px; }
+}

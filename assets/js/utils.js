@@ -32,10 +32,27 @@ export function rich(str = '', math = false) {
   let out = '', last = 0;
   for (const m of str.matchAll(re)) {
     const tex = m.slice(1).find((x) => x != null);
-    out += plain(str.slice(last, m.index)) + texSpan(tex.trim(), m[0].startsWith('$$') || m[0].startsWith('\\['));
-    last = m.index + m[0].length;
+    const block = m[0].startsWith('$$') || m[0].startsWith('\\[');
+    let end = m.index + m[0].length;
+    // 行内公式后紧跟的标点与公式绑在一起，避免「。」「，」单独换到下一行开头
+    const punct = block ? '' : (str.slice(end).match(/^[。，、；：！？）》」』,.;:!?)\]]+/) || [''])[0];
+    const span = texSpan(tex.trim(), block);
+    out += plain(str.slice(last, m.index)) + (punct ? `<span class="nobr">${span}${esc(punct)}</span>` : span);
+    last = end + punct.length;
   }
   return out + plain(str.slice(last));
+}
+
+const STEP_RE = /^\s*(?:[①-⑳]|[（(]\d{1,2}[)）]|\d{1,2}[.、．](?!\d)|第[一二三四五六七八九十\d]+步|[一二三四五六七八九十]、)/;
+/** 多行文本 → 段落：每行一段，①/(1)/1. 开头的行按步骤排版（悬挂缩进） */
+export function richParas(str = '', math = false) {
+  const lines = String(str ?? '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length <= 1) return `<p class="para">${rich(lines[0] || '', math)}</p>`;
+  return lines.map((l) => {
+    const m = l.match(STEP_RE);
+    if (!m) return `<p class="para">${rich(l, math)}</p>`;
+    return `<p class="para step"><span class="step-no">${esc(m[0].trim())}</span><span class="step-body">${rich(l.slice(m[0].length).replace(/^[\s:：]+/, ''), math)}</span></p>`;
+  }).join('');
 }
 
 /** Fisher-Yates 洗牌（返回新数组） */
