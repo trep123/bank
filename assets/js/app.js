@@ -79,6 +79,7 @@ const routes = [
   [/^#\/exam\/([\w-]+)\/run$/, viewExamRun],
   [/^#\/result\/([\w-]+)$/, viewResult],
   [/^#\/history$/, viewHistory],
+  [/^#\/videos\/([\w-]+)(?:\/(\d+))?$/, viewVideos],
 ];
 
 async function router() {
@@ -341,6 +342,7 @@ async function viewHome() {
   app.innerHTML = shell(`<div class="boot"><div class="spinner"></div></div>`);
   bindShell();
   const metas = await listBanks();
+  await loadVideoIndex();
   const banks = await Promise.all(metas.map((m) => getBank(m.id).catch(() => null)));
   const d = store.load();
   const u = auth.current();
@@ -408,6 +410,7 @@ async function viewHome() {
       <div class="bank-links">
         <a href="#/practice/${esc(b.id)}/wrong" class="${wrong ? '' : 'disabled'}">${icon('target')} 错题本 <b>${wrong}</b></a>
         <a href="#/practice/${esc(b.id)}/fav" class="${fav ? '' : 'disabled'}">${icon('star')} 收藏 <b>${fav}</b></a>
+        ${videoIndex[b.id]?.length ? `<a href="#/videos/${esc(b.id)}">${icon('play')} 精讲视频 <b>${videoIndex[b.id].length}</b></a>` : ''}
         ${b.exports ? `<a href="javascript:;" data-export="${esc(b.id)}">${icon('download')} 导出</a>` : ''}
       </div>
       </div></div>
@@ -1935,3 +1938,89 @@ async function viewHistory() {
 }
 
 router();
+
+
+/* =========================================================
+ * 精讲视频（data/videos/index.json：{ 题库id: [{title, file, duration, toc:[{t, title}]}] }）
+ * ======================================================= */
+let videoIndex = {};
+let videoIndexLoaded = false;
+async function loadVideoIndex() {
+  if (videoIndexLoaded) return videoIndex;
+  try {
+    const r = await fetch('data/videos/index.json?v=' + Math.floor(Date.now() / 3.6e6), { cache: 'no-cache' });
+    if (r.ok) videoIndex = await r.json();
+  } catch { /* 没有视频清单时忽略 */ }
+  videoIndexLoaded = true;
+  return videoIndex;
+}
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+async function viewVideos(bankId, n) {
+  await loadVideoIndex();
+  const list = videoIndex[bankId] || [];
+  const bank = await getBank(bankId).catch(() => null);
+  let idx = Math.min(Math.max(parseInt(n || '1', 10) - 1, 0), Math.max(list.length - 1, 0));
+  const posKey = `zx:video:${bankId}`;
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(posKey) || '{}'); } catch { return {}; } })();
+  const v = list[idx];
+  app.innerHTML = shell(`
+    <section class="hello"><div>
+      <div class="zx-eyebrow">VIDEO / 精讲视频</div>
+      <h1>${esc(bank?.title || bankId)}</h1>
+      <p class="muted">按章精讲考点 · 积分/微分/变换转换逐步推导 · 可倍速、点目录跳转</p>
+    </div></section>
+    ${v ? `
+    <div class="vd-tabs tabs">${list.map((x, i) => `<a class="tab ${i === idx ? 'active' : ''}" href="#/videos/${esc(bankId)}/${i + 1}">${esc(x.short || x.title)}</a>`).join('')}</div>
+    <section class="vd-card zx-frame">
+      <video class="vd-player" controls playsinline preload="metadata" src="${esc(v.file)}"></video>
+      <div class="vd-bar">
+        <strong class="vd-title">${esc(v.title)}</strong>
+        <span class="muted">${v.duration ? mmss(v.duration) : ''}</span>
+        <span class="q-spacer"></span>
+        <div class="vd-rates">${[1, 1.25, 1.5, 2].map((r) => `<button class="chip-btn" data-rate="${r}">${r}×</button>`).join('')}</div>
+      </div>
+      ${v.toc?.length ? `<div class="vd-toc"><div class="analysis-title">目录</div>${v.toc.map((c) => `
+        <button class="vd-toc-item" data-t="${c.t}"><span class="vd-time">${mmss(c.t)}</span><span>${rich(c.title, true)}</span></button>`).join('')}</div>` : ''}
+    </section>
+    <div class="vd-nav">
+      ${idx > 0 ? `<a class="btn btn-soft" href="#/videos/${esc(bankId)}/${idx}">${icon('left')} 上一章</a>` : '<span></span>'}
+      <a class="btn btn-soft" href="#/recite/${esc(bankId)}">${icon('book')} 去背题</a>
+      ${idx < list.length - 1 ? `<a class="btn btn-primary" href="#/videos/${esc(bankId)}/${idx + 2}">下一章 ${icon('right')}</a>` : '<span></span>'}
+    </div>` : `<div class="empty"><div class="empty-ico">${icon('play')}</div><h3>暂无精讲视频</h3><p><a href="#/">返回首页</a></p></div>`}
+  `);
+  bindShell();
+  if (!v) return;
+  const video = $('.vd-player');
+  const rate = parseFloat(localStorage.getItem('zx:video:rate') || '1');
+  const setRate = (r) => {
+    video.playbackRate = r; localStorage.setItem('zx:video:rate', String(r));
+    $$('[data-rate]').forEach((b) => b.classList.toggle('on', parseFloat(b.dataset.rate) === r));
+  };
+  setRate(rate);
+  const resume = saved[v.file];
+  video.addEventListener('loadedmetadata', () => { if (resume && resume < video.duration - 5) video.currentTime = resume; video.playbackRate = parseFloat(localStorage.getItem('zx:video:rate') || '1'); }, { once: true });
+  const items = $$('.vd-toc-item');
+  const mark = () => {
+    let cur = -1; items.forEach((b, i) => { if (video.currentTime + 0.5 >= parseFloat(b.dataset.t)) cur = i; });
+    items.forEach((b, i) => b.classList.toggle('on', i === cur));
+  };
+  let lastSave = 0;
+  video.addEventListener('timeupdate', () => {
+    mark();
+    if (Date.now() - lastSave > 3000) {
+      lastSave = Date.now(); saved[v.file] = video.currentTime;
+      try { localStorage.setItem(posKey, JSON.stringify(saved)); } catch { /* ignore */ }
+    }
+  });
+  const onClick = (e) => {
+    const t = e.target.closest('[data-t],[data-rate]');
+    if (!t) return;
+    if (t.dataset.rate) return setRate(parseFloat(t.dataset.rate));
+    video.currentTime = parseFloat(t.dataset.t); video.play().catch(() => {});
+    video.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  app.addEventListener('click', onClick);
+  onCleanup(() => {
+    app.removeEventListener('click', onClick); try { saved[v.file] = video.currentTime; localStorage.setItem(posKey, JSON.stringify(saved)); } catch { /* ignore */ } video.pause(); });
+}
